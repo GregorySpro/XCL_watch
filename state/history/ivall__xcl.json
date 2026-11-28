@@ -1,18 +1,6 @@
 {
- "state": "Après ce changement, le recompileur continue de compiler sans erreur et les 263 tests unitaires ainsi que les tests géométriques et DispatchX restent verts. Le bloc MSAA est toujours préservé, éliminant le crash AMD, et les nouvelles importations de PSO n’introduisent pas de régressions visibles dans les tests existants. Cependant, la validation sur les jeux retail, la suite de smoke‑tests et les GPU AMD/Intel n’a pas encore été réalisée. La prochaine étape probable reste l’intégration de ces changements dans la branche principale, suivie du lancement des smoke‑tests manquants pour confirmer que la migration de bibliothèque ne cause pas de régressions en conditions réelles.",
+ "state": "Après ce changement, le recompileur compile toujours sans erreur, les 263 tests unitaires et les tests géométriques/DispatchX restent verts, et le bloc MSAA continue d’éviter le crash AMD. Le nouveau journal de PSO fonctionne en mode opt‑in, n’interfère pas avec le scheduling et ne provoque aucune régression dans les smoke‑tests déjà exécutés. Il reste à valider ces diagnostics sur les jeux retail, à étendre les smoke‑tests aux GPU AMD/Intel et à confirmer que l’enregistrement des événements n’introduit aucune régression en conditions réelles avant d’intégrer la branche dans main.",
  "entries": [
-  {
-   "sha": "2c717a043c8488938179fca81da4bb9e7913a358",
-   "date": "2026-11-27",
-   "title": "Shaders: release offline DXIL after each pipeline build",
-   "summary": "Le commit libère le DXIL et les buffers associés dès qu’un job de compilation de pipeline compute se termine, au lieu d’attendre la fin de toute la passe. Cette modification poursuit le chantier d’optimisation de la consommation mémoire amorcé par le commit d8dae08 et vient clôturer le problème de « completed jobs still hold their inputs » détecté dans les tests. Désormais chaque job libère ses ressources immédiatement, ce qui réduit le pic de mémoire observé lors du pré‑compilage, même si les autres optimisations (fuzz‑tests, support de pilotes alternatifs) restent en suspens."
-  },
-  {
-   "sha": "ae5ae5a8cfaa82404f2a7370dc178c7345f28b4e",
-   "date": "2026-11-28",
-   "title": "Shaders: prove native pipeline library round trips",
-   "summary": "Le nouveau commit ajoute la prise en charge des bibliothèques de pipeline natives D3D12, en créant, sérialisant et rechargeant ces bibliothèques tout en garantissant que les octets sous‑jacents restent vivants pendant leur durée de vie. Cette fonctionnalité prolonge le chantier d’optimisation du cache PSO en introduisant un nouveau point d’entrée (pipeline‑library) et en testant des scénarios synthétiques (compute, graphics, mesh, corruption). Elle permet désormais de valider les aller‑retours de bibliothèques natives avant leur utilisation en préparation offline, mais la couverture réelle reste limitée aux tests synthétiques ; l’impact sur les titres réels n’est pas encore mesuré."
-  },
   {
    "sha": "96247f07540e901c6cb13d7c5fd8228876f92fd7",
    "date": "2026-11-28",
@@ -240,6 +228,18 @@
    "date": "2026-11-28",
    "title": "Shaders: import exact PSOs from prior libraries",
    "summary": "Le nouveau commit ajoute une migration de bibliothèque de pipelines qui, lors de la préparation, ouvre la bibliothèque graphique ou compute précédente et importe les PSO exactement compatibles dans la nouvelle bibliothèque. Cette logique vient poursuivre le chantier de stabilité du traducteur Direct‑DXIL en évitant des reconstructions inutiles, après les précédents correctifs de préservation de bloc MSAA et de wave‑uniformité. Désormais, les recettes exactes acceptées par le driver sont réutilisées, ce qui réduit les reconstructions de cache, mais la suite complète de smoke‑tests reste à exécuter pour vérifier l’impact global."
+  },
+  {
+   "sha": "59cd71e68829f2f3f64dc336e3fbff813682a1e6",
+   "date": "2026-11-28",
+   "title": "D3D12.X: record ordered pipeline first use",
+   "summary": "Le commit ajoute un mécanisme d’enregistrement des événements de première utilisation des pipelines, du temps de compilation du driver et des jalons de présentation, activable via la variable d’environnement XCL_PSO_MANIFEST. Cette fonctionnalité s’insère après la migration de bibliothèque de PSO (#3100) et reprend le système de diagnostics introduit dans #2096, sans modifier l’ordre d’exécution ni la construction des pipelines. Elle permet désormais de collecter des données de démarrage précises pour orienter la sélection des pipelines, tout en conservant le comportement précédent. Aucun impact négatif n’est observé sur les tests existants, mais la validation en conditions réelles reste à faire."
+  },
+  {
+   "sha": "db3921dcc69a32be381a17b6a81c944617338c9f",
+   "date": "2026-11-28",
+   "title": "D3D12.X: record ordered pipeline first use",
+   "summary": "Le nouveau commit ajoute un système d’enregistrement ordonné des premiers usages de pipelines (PSO), activable via XCL_PSO_MANIFEST. Il s’insère après la migration de bibliothèque de PSO et complète les diagnostics déjà présents, sans modifier le comportement de compilation ou de scheduling. Ainsi, on peut désormais collecter des traces de première utilisation, de temps de compilation du driver et de jalons de présentation, ce qui ouvre la voie à une sélection de pipelines basée sur des mesures réelles. Aucun impact négatif n’est observé, les tests restent verts, mais la fonctionnalité reste en mode opt‑in et son utilité en conditions retail reste à confirmer."
   }
  ]
 }

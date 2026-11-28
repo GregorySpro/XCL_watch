@@ -1,18 +1,6 @@
 {
- "state": "Après ce changement, le système continue de générer et publier queue.json sur la branche orphan testing‑feed, tout en lisant/écrivant llm‑cache.json comme avant. Les appels au modèle Claude Haiku sont maintenant interrompus après deux erreurs HTTP consécutives, avec le détail de l’erreur affiché dans les logs. Tous les tests unitaires, y compris les 23 nouveaux tests de validation du cache LLM, passent toujours. Il reste à injecter le secret ANTHROPIC_API_KEY dans les GitHub Actions et à observer le comportement en CI réelle, notamment l’impact du nouveau mécanisme d’arrêt rapide sur le budget d’appels.",
+ "state": "Après ce changement, le système continue de publier `queue.json` sur la branche testing‑feed, de gérer le cache `llm‑cache.json` et d’interrompre les appels Claude après deux erreurs HTTP consécutives. Les tests unitaires, y compris les 23 nouveaux tests de validation du cache LLM, restent verts. La capacité de triage LLM est maintenant étendue à 1024 tokens, et les logs supplémentaires aident à identifier les réponses mal formatées. Il reste à injecter le secret `ANTHROPIC_API_KEY` dans les GitHub Actions et à mesurer en CI réelle l’impact du fail‑fast sur le budget d’appels. Aucun nouveau blocage n’est introduit.",
  "entries": [
-  {
-   "sha": "3c586fce4909550ad70c7635d76ccf795d86f679",
-   "date": "2026-11-28",
-   "title": "Recompiler: route huge compute programs through the direct DXIL translator",
-   "summary": ""
-  },
-  {
-   "sha": "e582b3231628c05400b457239f1728c7d090905e",
-   "date": "2026-11-28",
-   "title": "Tests: construct benchmark config without private fields",
-   "summary": "Le nouveau commit modifie la construction du benchmark runtime en créant d’abord une configuration par défaut puis en remplissant le champ public `mounts`, évitant ainsi l’accès au champ privé `input_profile` qui bloquait la compilation sous Windows. Cette correction poursuit la série de correctifs récents visant à rendre les benchmarks fiables et à débloquer la CI (voir les précédents ajustements de `Config` et de la construction du benchmark). Désormais le benchmark compile et s’exécute sans erreur de compilation, mais cela ne touche pas encore les tests retail ni les exécutions sous Linux/Wine."
-  },
   {
    "sha": "773046d1f663327cef213760fc79a70784b0f0de",
    "date": "2026-11-28",
@@ -240,6 +228,18 @@
    "date": "2026-11-28",
    "title": "Scripts: log Anthropic HTTP error body and fail-fast after 2 consecutive LLM errors",
    "summary": "Le commit ajoute la journalisation du corps d’erreur HTTP d’Anthropic et introduit un compteur d’erreurs consécutives qui stoppe les appels LLM après deux échecs d’affilée. Cette modification vient compléter le précédent ajout du cache LLM en renforçant la robustesse du triage Claude Haiku, évitant ainsi des boucles d’appels inutiles en cas de problème de service. Désormais le workflow testing‑feed arrêtera rapidement les appels LLM lorsqu’il rencontre des erreurs récurrentes, tout en continuant à publier queue.json et à mettre à jour llm‑cache.json lorsqu’il n’y a pas d’erreurs. Le reste du comportement reste identique : le cache n’est mis à jour que si le résultat diffère, et les pushes inutiles sont toujours évités."
+  },
+  {
+   "sha": "5f0bfdbc12bff67924e5e1d39efa05ffa9c51ba5",
+   "date": "2026-11-28",
+   "title": "Scripts: omit deprecated temperature parameter for claude-haiku-5-5",
+   "summary": "Le commit retire le paramètre `temperature` fixé à 0 du payload envoyé à Claude Haiku 5.5. Cette modification poursuit le chantier d’ajustement du triage LLM initié par l’ajout du cache et du fail‑fast, en nettoyant un paramètre désormais obsolète. Elle ne change pas la logique de cache ni le mécanisme d’arrêt après deux erreurs, mais simplifie l’appel API. Ainsi, les appels restent fonctionnels et le code est plus conforme à la spécification actuelle de l’API Anthropic."
+  },
+  {
+   "sha": "535a5ea3e73a626799c87c4ed9b9eff783b78862",
+   "date": "2026-11-28",
+   "title": "Scripts: increase Haiku triage max_tokens to 1024 and log parse misses",
+   "summary": "Le commit augmente la limite de tokens de la requête Claude Haiku 5.5 de 350 à 1024, permettant des réponses plus longues lors du triage des PR. Il ajoute aussi un log lorsqu’une réponse ne peut pas être parsée, facilitant le diagnostic des « parse miss ». Cette évolution poursuit le chantier d’amélioration du triage LLM amorcé par le cache, le fail‑fast et la suppression du paramètre temperature, en renforçant la capacité et la visibilité du processus. Elle ne modifie pas la logique de cache ni le mécanisme de fail‑fast, mais offre désormais plus d’informations en cas d’échec de parsing."
   }
  ]
 }

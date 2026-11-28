@@ -1,12 +1,6 @@
 {
- "state": "Après ce commit, le système de hooks réseau refuse correctement les appels WSASendMsg vers des destinations externes, tout comme sendto et WSASendTo. Les tests unitaires continuent de passer, y compris le nouveau test qui vérifie le refus de WSASendMsg. Le flux testing‑feed, le cache llm‑cache.json et le seuil d’erreurs LLM restent inchangés. Il reste à injecter le secret ANTHROPIC_API_KEY dans les GitHub Actions et à mesurer l’impact du nouveau seuil d’erreurs sur le budget d’appels en CI réelle. Aucun autre blocage n’est apparu.",
+ "state": "Après ce changement, le projet compile et les tests unitaires continuent de réussir (2592 passes, 4 échecs déjà présents et non liés). Le flux de traduction des shaders utilise désormais le traducteur direct par défaut, améliorant les temps de compilation pour les programmes standards, tandis que les gros programmes compute restent sur le chemin HLSL via l’option `XCL_DIRECT_DXIL=0`. Les performances de rendu restent similaires (96 % des frames comparées à la version précédente) avec quelques retours HLSL encore observés. Il reste à vérifier l’impact global sur la stabilité et à ajuster éventuellement le seuil d’erreurs LLM dans les CI, mais aucun nouveau blocage n’est apparu.",
  "entries": [
-  {
-   "sha": "ad19a1c179b30b323831db6dbbccbf52fe42f3ce",
-   "date": "2026-11-28",
-   "title": "Recompiler: keep DispatchX rendezvous branch wave-uniform",
-   "summary": "Le commit rend la branche qui teste la limite DispatchX explicitement wave‑uniforme en l’encadrant avec `WaveActiveAllTrue`. Cela corrige un problème où, sur du matériel NVIDIA wave32, la partie split‑wave64 du rendez‑vous pouvait être placée dans un flux de contrôle divergent, entraînant la perte du groupe partiellement vivant. Le changement s’inscrit dans la suite des correctifs du recompileur visant à stabiliser les rendez‑vous de dispatch et à éviter les groupes morts. Désormais les shaders générés respectent l’uniformité requise et les tests unitaires liés au dispatch passent, mais la validation complète sur AMD/Intel et les impacts de performance restent à vérifier."
-  },
   {
    "sha": "7ea525a6804ddfe0339fd62fdff261054107a12f",
    "date": "2026-11-28",
@@ -240,6 +234,12 @@
    "date": "2026-11-28",
    "title": "XCL_NETWORK=0: the system's WSASendMsg refuses too",
    "summary": "Le changement ajoute le hook de WSASendMsg dans le système de détournement réseau, en le traitant comme sendto et WSASendTo : aucune adresse ou une boucle locale passe à l’implémentation originale, sinon l’appel échoue avec WSAENETUNREACH. Cela poursuit le chantier d’« XCL_NETWORK=0 » qui visait déjà à bloquer les envois UDP non‑loopback, en comblant la dernière faille où WSASendMsg contournait la restriction. Désormais tous les trois appels d’envoi de datagrammes sont refusés, sauf pour le loopback qui continue de fonctionner, ce qui élimine le comportement incohérent observé précédemment."
+  },
+  {
+   "sha": "56dccf7b4b954c1b1f6ec8b44256a0b1ebaee49b",
+   "date": "2026-11-28",
+   "title": "Recompiler: route every shader stage through direct DXIL by default",
+   "summary": "Le nouveau commit fait de `XCL_DIRECT_DXIL=all` le comportement par défaut, de sorte que les shaders compute, vertex et pixel sont d’abord traduits directement en DXIL, avec un repli sur le chemin HLSL si le traducteur échoue. Cette modification poursuit le chantier de simplification du routage des shaders entamé précédemment, en remplaçant les commentaires « without XCL_DIRECT_DXIL » par la nouvelle logique `=0`. Désormais, sans variable d’environnement, la plupart des shaders passent par le traducteur direct, ce qui réduit le nombre de retours HLSL mais laisse encore la possibilité de forcer l’ancien comportement avec `XCL_DIRECT_DXIL=0`."
   }
  ]
 }

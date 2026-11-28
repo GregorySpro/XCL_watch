@@ -1,30 +1,6 @@
 {
- "state": "Après ce changement, le recompileur continue de compiler sans erreur et les 263 tests restent verts. La télémétrie, la limitation à 500 pipelines compute et le bloc MSAA sont toujours en place, et la prise en charge directe des groupes 2‑D/3‑D élimine les erreurs précédentes liées aux programmes multidimensionnels. Le nouveau test apporte la preuve concrète que les artefacts du cache driver sont correctement générés, renforçant la confiance dans la préparation historique, mais les validations GPU AMD restent à réaliser. La prochaine étape probable sera d’intégrer ces nouvelles traductions au CI et de vérifier l’impact sur la latence avec des manifestes volumineux, tout en poursuivant les tests sur matériel AMD.",
+ "state": "Après ce petit correctif, le système d’auto‑triage et le workflow de génération du feed public fonctionnent toujours, maintenant avec une configuration Git fiable lors de la création du commit sur la branche testing‑feed. Le recompileur compile sans erreur, les 263 tests restent verts, et aucun nouveau blocage n’est introduit. La prochaine étape probable reste l’intégration du feed de test dans la CI principale et l’évaluation de son impact sur la latence du pipeline, tout en poursuivant les validations sur le matériel AMD.",
  "entries": [
-  {
-   "sha": "336fdddafbcb3c3db753629f5f79a9f44b6c4b9d",
-   "date": "2026-11-28",
-   "title": "D3D12.X: correlate submissions with GPU completion",
-   "summary": "Le nouveau commit ajoute la corrélation entre les soumissions D3D12 et leur achèvement GPU en conservant des reçus de fence exacts et en les sondant de façon non bloquante. Cette évolution poursuit le chantier de diagnostics introduit précédemment (timestamps CPU, benchmarks) en offrant une visibilité sur la fin réelle du travail GPU, sans toutefois mesurer le temps GPU. Elle rend possible de distinguer les soumissions terminées, en attente ou perdues suite à une perte de dispositif, mais les performances réelles et le comportement sur du matériel AMD/NVIDIA restent encore non testés."
-  },
-  {
-   "sha": "5d2ea8f846a2de290fec1a51ede750e09563cfe2",
-   "date": "2026-11-28",
-   "title": "Recompiler: the pixel prelude's quad ballot has no loop for DXC to unroll",
-   "summary": "Le commit remplace la boucle `[unroll]` de `ballot_px_quad` par quatre blocs de code explicites, évitant ainsi que DXC doive dérouler la boucle à chaque appel. Cette optimisation poursuit le chantier d’amélioration des temps de recompilation lancé précédemment (notamment les benchmarks de compilation), en supprimant un goulet d’étranglement identifié dans les shaders pixel. Elle rend désormais la compilation de milliers de shaders pixel nettement plus rapide, tout en conservant le même résultat fonctionnel. Aucun nouveau problème n’est apparent, mais l’impact sur les performances GPU reste à mesurer."
-  },
-  {
-   "sha": "392db2cfe026554881baaa593ab797b7c56ac763",
-   "date": "2026-11-28",
-   "title": "UMA: cap the coherent window at RAM/8 below 24 GB of RAM",
-   "summary": "Le commit introduit un plafonnement automatique de la fenêtre cohérente UMA à 1/8 de la RAM physique sur les machines disposant de moins de 24 GiB, tout en conservant la possibilité de le désactiver ou de le surcharger via `XCL_COHERENT_MB`. Cette modification s’inscrit dans la suite du chantier d’optimisation de la gestion de la mémoire partagée (réduction du paging et amélioration du comportement sur les systèmes modestes). Elle rend désormais possible de libérer plusieurs gigaoctets de RAM système sans impacter la durée d’exécution des titres, mais le comportement sur les configurations supérieures à 24 GiB reste inchangé et aucune régression n’est encore confirmée sur les chemins de rendu indirect."
-  },
-  {
-   "sha": "e429936c10a5b8aa09470ff99dfc8c8d3d8c56fd",
-   "date": "2026-11-28",
-   "title": "Shaders: share verified compute blobs across preparation worker counts",
-   "summary": "Le nouveau commit introduit un mécanisme de partage des blobs de calcul vérifiés entre les différents comptes de workers de préparation. Ainsi, le receipt `warm_blobs::Verified` conserve les blobs validés pour un adaptateur donné et les réutilise même si le nombre de workers change, évitant ainsi des re‑validations coûteuses. Cette amélioration poursuit le chantier d’optimisation du pipeline de préparation lancé par les correctifs de workers et les snapshots sparse, en résolvant le blocage où chaque changement de `XCL_PREPARE_WORKERS` forçait une re‑validation complète. Désormais, les launches subséquents gagnent du temps de démarrage, bien que la validation sur Windows et l’impact global sur les smoke‑tests restent à confirmer."
-  },
   {
    "sha": "2de1544d9115612bc6aed748a2d6b36a13109d8f",
    "date": "2026-11-24",
@@ -240,6 +216,30 @@
    "date": "2026-11-28",
    "title": "Tests: verify worker whole-form cache artifacts",
    "summary": "Le nouveau test vérifie que la préparation au lancement crée bien les artefacts complets du cache driver (blob `.pso` unique) en plus des morceaux découpés (`.chain.pso`). Cela poursuit le chantier de visibilité sur les préparations historiques en remplaçant l’ancien compteur de programmes séparés par une inspection directe des fichiers. Le test confirme que le worker génère au moins deux morceaux et exactement un artefact complet, ce qui était incertain après les merges précédents. Le reste du projet (limite 500 pipelines, télémétrie, bloc MSAA) reste inchangé, et les validations AMD restent à faire."
+  },
+  {
+   "sha": "d0390bbf52e9418de4541a245abc09d7751fe8a7",
+   "date": "2026-11-28",
+   "title": "Docs & Scripts: add TESTING.md, deterministic auto-triage, and live testing feed",
+   "summary": "Le nouveau commit ajoute une documentation structurée (TESTING.md, AGENTS.md, CLAUDE.md, CONTRIBUTING.md) et des scripts d’auto‑triage ainsi qu’un flux de file d’attente de tests, visant à standardiser le processus de test et de merge‑check des PR. Cela poursuit le chantier d’amélioration des outils de CI et de visibilité, en complétant les précédents travaux sur la préparation historique et les manifestes. Le projet bénéficie maintenant d’un guide de test en tiers et d’un mécanisme automatisé pour identifier les PR prêtes à être testées ou mergées, mais cela n’affecte pas directement le code de compilation ou les shaders. Les capacités de compilation et les tests existants restent inchangés, tandis que la gestion des PR devient plus fiable et transparente."
+  },
+  {
+   "sha": "954cd6983a60620b86105383ed1f148ea6fdb99c",
+   "date": "2026-11-28",
+   "title": "Docs & Scripts: add TESTING.md, deterministic auto-triage, and live testing feed",
+   "summary": "Le nouveau commit ajoute des scripts Python et des workflows GitHub pour automatiser le triage des PR et publier un flux de file d’attente de tests. Cette amélioration poursuit le chantier d’amélioration des outils introduit par le commit d’ajout de la documentation et des scripts d’auto‑triage, en rendant le processus de labellisation et de sélection des PR déterministe et sans exécution de code non fiable. Désormais, les PR sont classées automatiquement (area, gpu, besoins de rebase, état du merge‑check) et les PR prêtes à être testées sont exposées via un fichier `queue.json` mis à jour toutes les 15 minutes. Le reste du pipeline (télémétrie, limites de pipelines, bloc MSAA, support des groupes 2‑D/3‑D) reste inchangé, et les validations AMD sont toujours en attente."
+  },
+  {
+   "sha": "47ccaf40c867be8f0e611833759a9af776a6ee15",
+   "date": "2026-11-28",
+   "title": "Docs & Scripts: add TESTING.md, deterministic auto-triage, and live testing feed",
+   "summary": ""
+  },
+  {
+   "sha": "7db2f391cefd748d47c7de63d50dd43ebb852185",
+   "date": "2026-11-28",
+   "title": "Scripts: set git identity inside testing-feed work repo",
+   "summary": "Le commit ajuste le workflow GitHub Actions qui publie le fichier queue.json en configurant l’identité Git du bot github‑actions après l’initialisation du dépôt temporaire. Cette modification corrige un ordre d’exécution qui pouvait laisser le dépôt sans configuration d’auteur, évitant ainsi d’éventuelles erreurs de commit. Elle s’inscrit dans la continuité du chantier d’auto‑triage et de feed de test automatisé, en consolidant la fiabilité du processus de mise à jour du flux. Le reste du pipeline reste inchangé : les tests continuent de passer et les blocages précédents (télémétrie, limite de 500 pipelines compute, validations AMD) sont toujours en place."
   }
  ]
 }

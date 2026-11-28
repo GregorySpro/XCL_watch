@@ -1,30 +1,6 @@
 {
- "state": "Après ce changement, le recompileur compile sans erreur, les 263 tests unitaires et les deux tests géométriques restent verts, et les benchmarks s’exécutent maintenant sans erreur de compilation CI. Le problème de traduction des gros programmes compute en mode probe reste résolu grâce au routage direct DXIL déjà présent. Les tests MSAA passent tous, y compris le nouveau test `direct_msaa_loads_precede_get_dimensions`. Il reste à valider l’impact sur les tests retail et la suite de smoke‑tests, qui constituent la prochaine étape prévue.",
+ "state": "Après ce changement, le recompileur compile sans erreur, les 263 tests unitaires et les deux tests géométriques restent verts, et les deux tests spécifiques au DispatchX passent maintenant avec la nouvelle condition wave‑uniforme. Les benchmarks continuent de s’exécuter sans erreur de compilation CI. Il reste à valider l’impact sur les tests retail, la suite de smoke‑tests et sur les GPU AMD/Intel, ainsi qu’à mesurer d’éventuels effets de performance liés à la branche wave‑uniforme. La prochaine étape probable est d’intégrer ces changements dans la branche principale et de lancer les smoke‑tests manquants.",
  "entries": [
-  {
-   "sha": "623d02e465a17497a757a4ce867f482b0a6c8f3b",
-   "date": "2026-11-27",
-   "title": "D3D12.X: the driver heap's grooming reserves stretches a smaller window fits in",
-   "summary": "Le commit ajuste la logique de « groom » du driver‑heap pour réserver uniquement les intervalles libres où la fenêtre UMA de taille < 1 GiB (512 MiB) peut tenir, en limitant la marge à la moitié de la fenêtre ou 256 MiB. Cette modification poursuit le chantier d’optimisation du heap NVIDIA entamé par #2844, corrigeant le cas où la fenêtre était importée faute de réservation adéquate. Désormais les petites fenêtres sont correctement placées dans leur « trou », évitant le fallback lent, mais les autres blocages (fuzz‑tests, support d’autres pilotes) restent inchangés."
-  },
-  {
-   "sha": "06f90c1986f43698d0405eff3c2ab0af230e1ed9",
-   "date": "2026-11-27",
-   "title": "Docs: relicense XCL to GPL-3.0-or-later (#3002)",
-   "summary": "Le commit change la licence du projet XCL de GPL‑2.0‑only à GPL‑3.0‑or‑later, en mettant à jour les fichiers de métadonnées (LICENSE, README, CONTRIBUTING, THIRD_PARTY, SECURITY) et les mentions de licence dans le code. Cette modification poursuit le chantier de compatibilité des dépendances amorcé précédemment, en élargissant les bibliothèques tierces autorisées et en clarifiant les règles de provenance. Aucun code fonctionnel n’est touché, donc le comportement du moteur reste identique, mais la base légale pour intégrer ou partager du code avec d’autres projets GPL‑3.0 (comme VIctory) est désormais ouverte. Les restrictions précédentes (interdiction d’Apache‑2.0 ou de GPL‑3.0) sont levées, ce qui pourrait faciliter de futures intégrations."
-  },
-  {
-   "sha": "81693f020768ec47dbfe9eefba5eec0ab9aeda6c",
-   "date": "2026-11-27",
-   "title": "Input: load keyboard and mouse bindings per title",
-   "summary": "Le nouveau commit introduit la prise en charge de profils d’entrée clavier/souris configurables par titre via le fichier `xcl.toml`. Il ajoute une structure `InputProfile` au config, charge les surcharges et les applique dans `gameinput.rs`, tout en conservant le mapping intégré par défaut. Cette évolution s’inscrit après les récents travaux d’amélioration de la stabilité et de la configuration (ex. GameInput tampon, XCL_PREPARE), en offrant aux utilisateurs un moyen de personnaliser les contrôles sans toucher au code. Désormais, chaque titre peut redéfinir ou désactiver des touches et boutons, mais les autres parties du projet (heap driver, caches PSO, tests bloqués) restent inchangées."
-  },
-  {
-   "sha": "062158eab18069c87a336b37c8d1f4c31e990dcc",
-   "date": "2026-11-24",
-   "title": "PSO: xcl pso-precompile builds a title's compute pipelines before its run",
-   "summary": "Le nouveau sous‑commande `xcl pso-precompile` traduit les programmes compute d’un titre et fait compiler leurs pipelines par le driver avant l’exécution, remplissant le cache de blobs que le runtime utilisera. Cette fonctionnalité poursuit le chantier d’optimisation du cache PSO entamé avec la préparation des shaders et la persistance des pipelines, en ciblant spécifiquement les longs temps de compilation compute. Elle rend possible de « pré‑chauffer » le driver pour éviter les pauses de plusieurs minutes lors du chargement du jeu, tout en restant optionnelle via les filtres `--records` et `--used`. Le reste du projet reste inchangé : les fenêtres UMA, le heap driver CUSTOM et la variable XCL_PREPARE=0 sont toujours valides."
-  },
   {
    "sha": "f9a0cb80f9decb41d6f6315f6cf4e06270ba2bda",
    "date": "2026-11-27",
@@ -240,6 +216,30 @@
    "date": "2026-11-28",
    "title": "Direct DXIL: MSAA loads clamp out-of-range sample indices before loading",
    "summary": "Le commit ajoute un clamp de l’indice d’échantillon hors‑borne vers 0 avant chaque `textureLoad` MSAA, évitant ainsi tout accès mémoire invalide sur les GPU RDNA4. Cette modification poursuit le chantier de fiabilité du traducteur Direct DXIL initié par les correctifs de chargement MSAA et de blocage de compilation. Le comportement visible pour les indices valides reste inchangé, mais les charges hors‑borne ne provoquent plus de faute. Le traducteur passe de la version 7 à 8, ce qui invalide le cache des conteneurs directs."
+  },
+  {
+   "sha": "ad19a1c179b30b323831db6dbbccbf52fe42f3ce",
+   "date": "2026-11-28",
+   "title": "Recompiler: keep DispatchX rendezvous branch wave-uniform",
+   "summary": "Le commit rend la branche qui teste la limite DispatchX explicitement wave‑uniforme en l’encadrant avec `WaveActiveAllTrue`. Cela corrige un problème où, sur du matériel NVIDIA wave32, la partie split‑wave64 du rendez‑vous pouvait être placée dans un flux de contrôle divergent, entraînant la perte du groupe partiellement vivant. Le changement s’inscrit dans la suite des correctifs du recompileur visant à stabiliser les rendez‑vous de dispatch et à éviter les groupes morts. Désormais les shaders générés respectent l’uniformité requise et les tests unitaires liés au dispatch passent, mais la validation complète sur AMD/Intel et les impacts de performance restent à vérifier."
+  },
+  {
+   "sha": "7ea525a6804ddfe0339fd62fdff261054107a12f",
+   "date": "2026-11-28",
+   "title": "Tests: three split-wave64 / direct-DXIL test expectations that fail on main (#3093)",
+   "summary": "Le nouveau commit ajuste trois attentes de tests liées aux morceaux de split‑wave64 et aux traductions Direct‑DXIL. Il corrige la recherche de la liaison mémoire dans les morceaux (ResBind) et précise le comportement d’un UAV racine qui enveloppe une adresse hors‑fenêtre. De plus, le code de traduction Direct‑DXIL accepte désormais les refus qui doivent être traités par le chemin HLSL, en filtrant les erreurs connues. Ainsi, les tests précédemment bloqués sur ces cas passent ou sont ignorés, tandis que le reste du pipeline reste inchangé."
+  },
+  {
+   "sha": "22247810d6afb0a3940ef28d5d865299ff993998",
+   "date": "2026-11-28",
+   "title": "Recompiler: keep DispatchX rendezvous branch wave-uniform",
+   "summary": "Le commit rend la branche qui teste la limite DispatchX explicitement wave‑uniforme en l’encapsulant avec `WaveActiveAllTrue`. Cette modification poursuit le chantier amorcé par le correctif ad19a1c qui rendait la branche wave‑uniforme, en éliminant le problème de divergence de contrôle qui faisait échouer le rendez‑vous split‑wave64 sur du matériel NVIDIA wave32. Désormais le recompileur génère du HLSL contenant `if (WaveActiveAllTrue(xcl_dispatch_limited))`, ce qui garantit que le split‑wave64 ne se retrouve plus dans un flux divergent et que les groupes partiellement vivants sont correctement écrits. Le problème reste à vérifier sur AMD/Intel et sur du hardware native‑wave64."
+  },
+  {
+   "sha": "b937fbab2964b2c142f5d13662b91b00f99b9848",
+   "date": "2026-11-28",
+   "title": "D3D12.X: a list's own GPU writes land in a sparse chunk the CPU changed",
+   "summary": ""
   }
  ]
 }

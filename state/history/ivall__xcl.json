@@ -1,18 +1,6 @@
 {
- "state": "Après ce changement, le recompileur continue de compiler sans erreur et les 263 tests restent verts. La télémétrie et la limitation à 500 pipelines compute restent en place, et le bloc MSAA empêche toujours les crashs AMD. La prise en charge directe des groupes 2‑D/3‑D élimine les erreurs précédentes liées aux programmes multidimensionnels, mais les validations GPU AMD restent à réaliser. La prochaine étape probable sera d’intégrer ces nouvelles traductions au CI et de vérifier l’impact sur la latence avec des manifestes volumineux, tout en poursuivant les tests sur matériel AMD.",
+ "state": "Après ce changement, le recompileur continue de compiler sans erreur et les 263 tests restent verts. La télémétrie, la limitation à 500 pipelines compute et le bloc MSAA sont toujours en place, et la prise en charge directe des groupes 2‑D/3‑D élimine les erreurs précédentes liées aux programmes multidimensionnels. Le nouveau test apporte la preuve concrète que les artefacts du cache driver sont correctement générés, renforçant la confiance dans la préparation historique, mais les validations GPU AMD restent à réaliser. La prochaine étape probable sera d’intégrer ces nouvelles traductions au CI et de vérifier l’impact sur la latence avec des manifestes volumineux, tout en poursuivant les tests sur matériel AMD.",
  "entries": [
-  {
-   "sha": "f1171e4e47363ddcb49a47a29686455dbe8b7b62",
-   "date": "2026-11-28",
-   "title": "Tests: identify benchmark result environments",
-   "summary": "Le nouveau commit enrichit les enregistrements de benchmark avec des métadonnées d’environnement et de matériel (profil de build, niveau d’optimisation, version du compilateur, OS, architecture, identité CPU). Il s’inscrit dans la continuité du chantier de fiabilité des benchmarks lancé récemment (outil de comparaison, snapshots sparse) en ajoutant une couche d’identification qui permettra à `xcl-bench-compare` de rejeter les comparaisons entre jeux de données incompatibles. Le code de base continue de compiler et les tests restent verts, mais la capacité à filtrer les résultats de benchmark selon le contexte de compilation est désormais disponible, tandis que les performances d’exécution ne sont pas affectées."
-  },
-  {
-   "sha": "86e83e76d1b9ff3adb2b322211f1772f9fac6d11",
-   "date": "2026-11-28",
-   "title": "Shaders: fail closed on wave64 rendezvous timeout",
-   "summary": "Le nouveau commit renforce la gestion des time‑outs lors du rendez‑vous split‑wave64 en introduisant un protocole « fail‑closed » qui marque un bit d’erreur dans le compteur partagé et bloque les deux moitiés du calcul avant qu’elles n’utilisent des données invalides. Cette modification s’inscrit dans la continuité du chantier sur les chemins rapides et la robustesse du sparse planning, en éliminant un comportement indéfini précédemment toléré. Désormais les shaders split‑wave64 s’arrêtent de façon déterministe en cas de retard, tandis que le mode natif wave64 reste inchangé. Aucun test de performance réel n’a encore été exécuté, donc l’impact sur les titres retail reste à vérifier."
-  },
   {
    "sha": "336fdddafbcb3c3db753629f5f79a9f44b6c4b9d",
    "date": "2026-11-28",
@@ -240,6 +228,18 @@
    "date": "2026-11-28",
    "title": "Merge nvidia-dev into main (makes #2572 mergeable)",
    "summary": ""
+  },
+  {
+   "sha": "c5980984f9a6b0e0c9f200892aac2c6b3ac3084b",
+   "date": "2026-11-28",
+   "title": "Tests: verify worker whole-form cache artifacts",
+   "summary": "Le nouveau test vérifie que la préparation au lancement crée directement les artefacts complets du cache driver, en plus des morceaux découpés, sans passer par l’ancien compteur de programmes séparés. Cette modification poursuit le chantier de visibilité et de fiabilité des préparations historiques, en remplaçant une assertion obsolète par une inspection des fichiers `.pso`. Désormais on peut confirmer que chaque morceau et le pipeline complet sont bien écrits sur le disque, mais la validation reste limitée aux GPU NVIDIA, les cartes AMD n’étant pas encore testées."
+  },
+  {
+   "sha": "beeb81be4b7e96fce26a54615be9ee170474c19e",
+   "date": "2026-11-28",
+   "title": "Tests: verify worker whole-form cache artifacts",
+   "summary": "Le nouveau test vérifie que la préparation au lancement crée bien les artefacts complets du cache driver (blob `.pso` unique) en plus des morceaux découpés (`.chain.pso`). Cela poursuit le chantier de visibilité sur les préparations historiques en remplaçant l’ancien compteur de programmes séparés par une inspection directe des fichiers. Le test confirme que le worker génère au moins deux morceaux et exactement un artefact complet, ce qui était incertain après les merges précédents. Le reste du projet (limite 500 pipelines, télémétrie, bloc MSAA) reste inchangé, et les validations AMD restent à faire."
   }
  ]
 }

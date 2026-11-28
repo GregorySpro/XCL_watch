@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le flux testing‑feed continue de publier `queue.json`, le cache `llm‑cache.json` est toujours géré et les appels Claude s’arrêtent désormais après 4 erreurs HTTP consécutives au lieu de 2. Les tests unitaires, y compris les 23 nouveaux tests de validation du cache LLM, restent verts. Le triage LLM accepte maintenant jusqu’à 2048 tokens, ce qui élimine les coupures de réponses longues. Il reste à injecter le secret `ANTHROPIC_API_KEY` dans les GitHub Actions et à mesurer en CI réelle l’impact du nouveau seuil d’erreurs sur le budget d’appels. Aucun autre blocage n’est apparu.",
+ "state": "Après ce commit, le système de hooks réseau refuse correctement les appels WSASendMsg vers des destinations externes, tout comme sendto et WSASendTo. Les tests unitaires continuent de passer, y compris le nouveau test qui vérifie le refus de WSASendMsg. Le flux testing‑feed, le cache llm‑cache.json et le seuil d’erreurs LLM restent inchangés. Il reste à injecter le secret ANTHROPIC_API_KEY dans les GitHub Actions et à mesurer l’impact du nouveau seuil d’erreurs sur le budget d’appels en CI réelle. Aucun autre blocage n’est apparu.",
  "entries": [
-  {
-   "sha": "e13d6250432d486502971781e9589a330e548d24",
-   "date": "2026-11-28",
-   "title": "Direct DXIL: MSAA loads clamp out-of-range sample indices before loading",
-   "summary": "Le commit ajoute un clamp de l’indice d’échantillon hors‑borne vers 0 avant chaque `textureLoad` MSAA, évitant ainsi tout accès mémoire invalide sur les GPU RDNA4. Cette modification poursuit le chantier de fiabilité du traducteur Direct DXIL initié par les correctifs de chargement MSAA et de blocage de compilation. Le comportement visible pour les indices valides reste inchangé, mais les charges hors‑borne ne provoquent plus de faute. Le traducteur passe de la version 7 à 8, ce qui invalide le cache des conteneurs directs."
-  },
   {
    "sha": "ad19a1c179b30b323831db6dbbccbf52fe42f3ce",
    "date": "2026-11-28",
@@ -240,6 +234,12 @@
    "date": "2026-11-28",
    "title": "Scripts: set max_tokens=2048 for claude-haiku-5-5 thinking + JSON output",
    "summary": "Le commit augmente la limite `max_tokens` de Claude Haiku 5.5 de 1024 à 2048 dans le script de triage, afin d’éviter la troncature du bloc « thinking » qui précédait la réponse JSON. Il relâche également le seuil d’erreurs consécutives avant le fail‑fast, le portant de 2 à 4, ce qui prolonge la tolérance aux pannes temporaires. Cette modification poursuit le chantier d’amélioration du triage LLM amorcé par l’augmentation précédente à 1024 tokens et la journalisation des erreurs, et elle rend possible le traitement de PR avec des diff plus longs sans perdre la partie analytique. Aucun nouveau blocage n’est introduit, mais l’impact sur le budget d’appels reste à mesurer."
+  },
+  {
+   "sha": "851bf7f90237d6f1e50ea8a6ef30d7294acc5db6",
+   "date": "2026-11-28",
+   "title": "XCL_NETWORK=0: the system's WSASendMsg refuses too",
+   "summary": "Le changement ajoute le hook de WSASendMsg dans le système de détournement réseau, en le traitant comme sendto et WSASendTo : aucune adresse ou une boucle locale passe à l’implémentation originale, sinon l’appel échoue avec WSAENETUNREACH. Cela poursuit le chantier d’« XCL_NETWORK=0 » qui visait déjà à bloquer les envois UDP non‑loopback, en comblant la dernière faille où WSASendMsg contournait la restriction. Désormais tous les trois appels d’envoi de datagrammes sont refusés, sauf pour le loopback qui continue de fonctionner, ce qui élimine le comportement incohérent observé précédemment."
   }
  ]
 }

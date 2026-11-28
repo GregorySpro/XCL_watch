@@ -1,18 +1,6 @@
 {
- "state": "Après ce changement, le recompileur compile sans erreur, les 263 tests unitaires et les deux tests géométriques restent verts, et les deux tests spécifiques au DispatchX passent maintenant avec la nouvelle condition wave‑uniforme. Les benchmarks continuent de s’exécuter sans erreur de compilation CI. Il reste à valider l’impact sur les tests retail, la suite de smoke‑tests et sur les GPU AMD/Intel, ainsi qu’à mesurer d’éventuels effets de performance liés à la branche wave‑uniforme. La prochaine étape probable est d’intégrer ces changements dans la branche principale et de lancer les smoke‑tests manquants.",
+ "state": "Après ce changement, le recompileur compile toujours sans erreur, les 263 tests unitaires, les deux tests géométriques, les deux tests DispatchX et les nouveaux tests de préservation de frontière restent verts, et les benchmarks s’exécutent sans erreur de compilation CI. Le bloc MSAA est désormais préservé, éliminant le crash AMD précédemment observé, mais la validation sur les jeux retail, la suite de smoke‑tests et les GPU AMD/Intel n’est pas encore faite. La prochaine étape probable reste l’intégration dans la branche principale suivie du lancement des smoke‑tests manquants.",
  "entries": [
-  {
-   "sha": "f9a0cb80f9decb41d6f6315f6cf4e06270ba2bda",
-   "date": "2026-11-27",
-   "title": "PSO: xcl pso-precompile builds a title's compute pipelines before its run",
-   "summary": "Le nouveau commit ajoute la sous‑commande `xcl pso-precompile` qui traduit les programmes compute d’un titre et fait compiler leurs pipelines par le driver avant l’exécution, en remplissant le cache utilisé au runtime. Cette fonctionnalité poursuit le chantier d’optimisation du cache PSO déjà amorcé, en ciblant spécifiquement les pipelines compute lourds qui bloquaient les temps de chargement. Elle introduit aussi des options de filtrage (`--records`, `--used`) et de parallélisation (`--threads`) pour rendre le pré‑compilage résumable et plus efficace. Ainsi, les titres peuvent désormais charger leurs pipelines compute sans attendre la compilation à chaud, même si les tests de fuzz‑tests et les pilotes alternatifs restent non résolus."
-  },
-  {
-   "sha": "6089122a1c96dff16e93b6fdf04c8ed20cfb6102",
-   "date": "2026-11-27",
-   "title": "Shaders: xcl shaders statistics and the dump take the wave size from the header",
-   "summary": "Le commit ajuste la façon dont les outils `xcl shaders --recomp` et le dump de shaders déterminent la taille d'onde d’un programme, en utilisant désormais le drapeau `fssm_wave64` présent dans l’en‑tête FSSM au lieu de l’inférence basée sur le code (`detect_wave64`). Cette modification corrige une incohérence introduite par le chantier #573, où les pipelines prenaient déjà la taille d’onde du header mais les statistiques restaient basées sur le code. Désormais les statistiques et les dumps reflètent fidèlement le comportement réel du runtime, ce qui améliore la fiabilité des rapports sans introduire de nouvelle fonctionnalité majeure."
-  },
   {
    "sha": "d8dae08ddb1fd30a688cb1e56c5e3daa87e889e0",
    "date": "2026-11-27",
@@ -240,6 +228,18 @@
    "date": "2026-11-28",
    "title": "D3D12.X: a list's own GPU writes land in a sparse chunk the CPU changed",
    "summary": ""
+  },
+  {
+   "sha": "bba710e299e936089030f4640a121b0b0329b378",
+   "date": "2026-11-28",
+   "title": "Recompiler: preserve MSAA load block boundary",
+   "summary": "Le commit empêche l’optimiseur de CFG de fusionner le bloc contenant les chargements MSAA avec le bloc précédent, en marquant ce bloc comme frontière obligatoire. Cette modification poursuit le chantier de stabilité du traducteur Direct‑DXIL initié par les correctifs de charge MSAA, en corrigeant une régression qui faisait retomber le crash AMD. Désormais les charges MSAA restent séparées de GetDimensions, évitant le plantage ; les autres optimisations de fusion de blocs restent actives."
+  },
+  {
+   "sha": "309c3ec5a25ea231ddbe01f76748ab8ed3d9d953",
+   "date": "2026-11-28",
+   "title": "Recompiler: preserve MSAA load block boundary",
+   "summary": "Le commit marque explicitement le bloc contenant les chargements MSAA comme « boundary », empêchant l’optimiseur de CFG de le fusionner avec son prédécesseur. Cette modification poursuit le chantier de stabilité du traducteur Direct‑DXIL initié par les correctifs de charge MSAA, en garantissant que la requête de nombre d’échantillons reste séparée des `TextureLoad`. Ainsi, le problème de crash AMD lié à l’ordre GetDimensions / TextureLoad est résolu, mais l’impact sur les tests retail et les GPU AMD/Intel reste à vérifier."
   }
  ]
 }

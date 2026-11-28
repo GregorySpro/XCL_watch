@@ -1,18 +1,6 @@
 {
- "state": "Après l’ajout du copier‑stack et de l’adaptation de l’unwinding, les dumps de threads ne provoquent plus d’accès violents dans RtlVirtualUnwind, comme le montre le nouveau test qui crée et détruit des threads en parallèle. Le workflow de publication du feed de tests continue de fonctionner toutes les 5 minutes et ne perd plus les PR en état UNKNOWN. Les 263 tests existants passent toujours, aucune régression n’est apparente. Il reste à intégrer ce nouveau feed de test dans la CI principale et à mesurer l’impact sur la latence du pipeline, tout en poursuivant les validations sur le matériel AMD.",
+ "state": "Après ce changement, le workflow testing‑feed génère toujours queue.json et le publie sur la branche orphan testing‑feed, mais il ajoute maintenant la lecture et l’écriture de llm‑cache.json. Le cache est mis à jour uniquement lorsque le triage Claude Haiku produit des résultats différents, évitant ainsi des pushes inutiles. Tous les tests unitaires existants passent (23 tests supplémentaires pour la validation du cache LLM), et aucune régression n’est détectée dans le code cœur. La prochaine étape sera d’ajouter le secret ANTHROPIC_API_KEY dans les GitHub Actions, d’observer le comportement en CI réelle et d’ajuster le budget d’appels si nécessaire.",
  "entries": [
-  {
-   "sha": "93ea614b216066b401cba8533c0108912c9f01c3",
-   "date": "2026-11-28",
-   "title": "Direct DXIL: MSAA loads clamp out-of-range sample indices before loading",
-   "summary": "Le commit ajuste la construction du benchmark en initialisant d’abord les valeurs publiques de `Config` puis en remplaçant la map `mounts`, contournant le champ privé `input_profile` qui bloquait la compilation CI. Cette modification s’inscrit dans la série de correctifs visant à rendre les benchmarks plus robustes (voir les ajouts de métadonnées et de corrélations précédents). Elle ne change pas le comportement fonctionnel du moteur DXIL, mais permet désormais aux cibles de benchmark de compiler et de s’exécuter sans erreur. Le reste du projet reste inchangé : les améliorations DXIL MSAA et le plafonnement UMA continuent d’être effectifs."
-  },
-  {
-   "sha": "f52da00243416a5824cca60520c686491719d0db",
-   "date": "2026-11-28",
-   "title": "Recompiler: route huge compute programs through the direct DXIL translator",
-   "summary": "Le commit corrige la construction du benchmark en initialisant d’abord les champs publics de `Config` puis en remplaçant la map `mounts`, évitant ainsi l’accès au champ privé `input_profile` qui faisait échouer la CI. Cette modification poursuit le chantier d’amélioration de la fiabilité des benchmarks entamé par les ajouts de métadonnées et les correctifs de configuration. Elle ne change pas le comportement fonctionnel du recompileur : les tests unitaires, géométriques et les mesures de performances restent inchangés, mais le benchmark compile maintenant pour toutes les cibles. Aucun nouveau blocage n’est introduit, la limitation précédente sur les programmes compute « huge » reste inchangée."
-  },
   {
    "sha": "dc684f21664d4c68a15564dba9a79c25174cd651",
    "date": "2026-11-28",
@@ -240,6 +228,18 @@
    "date": "2026-11-28",
    "title": "xcl run: thread dumps unwind a copy of each stopped thread's stack",
    "summary": "Le nouveau commit modifie la fonction de dump des threads pour copier la pile d’un thread arrêté avant de la parcourir, puis effectue le dé‑unwinding sur cette copie. Cette correction résout le crash précédemment observé lorsqu’un dump lisait une pile libérée ou modifiée (issue #106). Le reste du pipeline – publication du fichier queue.json, auto‑triage et tests – reste inchangé, mais les dumps sont maintenant fiables même si les threads reprennent ou se terminent rapidement."
+  },
+  {
+   "sha": "3ee128191831585608dab0b1823df07f2a531179",
+   "date": "2026-11-28",
+   "title": "Scripts: add optional cached Claude Haiku 5.5 triage to testing-feed",
+   "summary": "Le nouveau commit ajoute un triage optionnel des PR via le modèle Claude Haiku 5.5, en le cachant par (pr_number, head_sha) dans llm‑cache.json et en limitant à 20 appels par exécution. Cette évolution poursuit le chantier d’automatisation du flux de tests en enrichissant les items de la file avec des suggestions d’IA, tout en conservant le comportement déterministe lorsqu’aucune clé API n’est fournie. Le script de génération du feed a été modifié pour charger, mettre à jour et pousser le cache LLM, et les tests unitaires assurent la validation du JSON produit. Ainsi, le système peut désormais proposer automatiquement des cibles GPU, niveaux de test et indicateurs, mais la fonctionnalité reste inactive tant que la clé ANTHROPIC_API_KEY n’est pas configurée."
+  },
+  {
+   "sha": "de672a2de23d2c15a7c6a937f0aa704e686c7c9f",
+   "date": "2026-11-28",
+   "title": "Scripts: add optional cached Claude Haiku 5.5 triage to testing-feed",
+   "summary": "Le nouveau commit ajoute un triage optionnel des PR via le modèle Claude Haiku 5.5, en le cachant dans llm‑cache.json et en limitant à 20 appels par exécution. Cette évolution poursuit le chantier d’enrichissement du flux de test‑feed amorcé par les ajouts de scripts d’auto‑triage, en introduisant une IA tout en conservant le comportement précédent lorsqu’aucune clé n’est disponible. Le pipeline continue de publier queue.json comme avant, mais il peut désormais pousser aussi llm‑cache.json si le triage IA produit de nouvelles données. Aucun impact sur le code de l’émulateur n’est introduit, les 263 tests restent verts, mais l’efficacité du triage IA reste à mesurer une fois la clé Anthropic activée."
   }
  ]
 }

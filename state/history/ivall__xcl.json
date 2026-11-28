@@ -1,66 +1,6 @@
 {
- "state": "Après intégration, le projet compile toujours, les tests unitaires restent verts et les benchmarks continuent de produire des NDJSON valides. Le plafonnement de la fenêtre cohérente UMA reste en place (2 GiB / 1 GiB) et les métriques GPU sont toujours disponibles dans `report.json`. Le nouveau partage de receipts réduit le coût de validation des blobs compute, mais il reste à vérifier qu’aucune régression n’apparaît dans les tests retail, notamment sur Windows, et à mesurer l’effet réel sur les temps de lancement. La prochaine étape probable est d’exécuter la suite de smoke‑tests retail et d’évaluer le fast‑path sparse avec les indicateurs de complétion déjà intégrés.",
+ "state": "Après ce changement, le recompileur compile sans erreur, les 263 tests unitaires et les deux tests géométriques restent verts, et les benchmarks s’exécutent maintenant sans erreur de compilation CI. Le problème de traduction des gros programmes compute en mode probe reste résolu grâce au routage direct DXIL déjà présent. Les tests MSAA passent tous, y compris le nouveau test `direct_msaa_loads_precede_get_dimensions`. Il reste à valider l’impact sur les tests retail et la suite de smoke‑tests, qui constituent la prochaine étape prévue.",
  "entries": [
-  {
-   "sha": "8d5fde3c4ab67d3f78aedbdc63c324799c750324",
-   "date": "2026-11-26",
-   "title": "GameInput: retain recent gamepad readings between polls",
-   "summary": "Le commit #565 ajoute une mémoire tampon de 0,5 s aux lectures de manette dans le module GameInput, permettant aux jeux qui interrogent le contrôleur entre deux images de récupérer les tapotements courts. Cette fonctionnalité s’inscrit après les améliorations de stabilité et de diagnostics, en complétant le support des entrées et en conservant les fallback DualShock 4/DualSense. Elle ne modifie pas le cache two‑pass ni les optimisations compute, mais rend l’interface d’entrée plus robuste. Les titres peuvent désormais lire des impulsions de bouton même s’ils ne sont pas synchronisés avec le rendu, sans que cela n’affecte les blocages existants (fuzz‑tests, DispatchMesh, drivers)."
-  },
-  {
-   "sha": "e120925e3abc9956a8b9bae631969d32e8ccd43c",
-   "date": "2026-11-26",
-   "title": "D3D12.X: persist both PSOs for translated mesh and geometry",
-   "summary": ""
-  },
-  {
-   "sha": "813302f38326c854862ee6b0ade6a612688ac549",
-   "date": "2026-11-26",
-   "title": "xcl run: prepare shaders in the game window before title execution",
-   "summary": "Le nouveau commit introduit une phase de préparation des shaders avant le lancement du titre, affichant une vue de progression dans la fenêtre de présentation et utilisant le cache existant pour pré‑compiler les pipelines graphiques et compute. Cette étape s’inscrit dans la continuité du chantier d’optimisation du cache two‑pass et de la persistance des PSO, en ajoutant une préparation proactive plutôt que réactive. Elle permet désormais aux titres disposant d’un pack de shaders détectable de ne plus bloquer leurs premiers dessins en attendant la compilation, tout en conservant le comportement actuel pour les titres sans shaders ou en mode headless. Le reste du pipeline (compactage, canonisation des descripteurs, historique GameInput) reste inchangé."
-  },
-  {
-   "sha": "8b957bec6f82495aec940944c6bf47faa02db590",
-   "date": "2026-11-26",
-   "title": "xcl run: prepare shaders in the game window before title execution",
-   "summary": "Le nouveau commit ajoute une phase de préparation des shaders affichée dans la fenêtre de présentation avant le lancement du titre, avec une barre de progression et un chronomètre. Cette fonctionnalité s’inscrit dans la continuité du chantier d’optimisation du cache et de la persistance des PSO, en anticipant la compilation des pipelines graphiques et compute afin de réduire les temps d’attente au démarrage. Elle fonctionne également en mode headless et permet d’annuler le lancement en fermant la fenêtre ou en cas d’échec du compilateur. Désormais les jeux disposant d’un pack `shaders.rpf` ou de fichiers `.dxbc` voient leurs shaders pré‑compilés avant l’exécution, ce qui n’était pas le cas auparavant."
-  },
-  {
-   "sha": "b84e0378b31fef9bff73edf498bcf7c1700d0957",
-   "date": "2026-11-25",
-   "title": "D3D12.X: UMA windows in a driver heap on NVIDIA, 4.9x FPS (0.62 -> 3.03)",
-   "summary": "Le nouveau commit remplace les lectures directes des textures du titre par une copie sécurisée via read_committed, évitant les fautes d’accès lorsqu’une page est dé‑committée ou protégée. Cette correction vient débloquer un problème de stabilité qui bloquait les exécutions longues, s’inscrivant après les optimisations de cache et de persistance des PSO. Grâce à la nouvelle logique de copie, les lectures hors de la fenêtre cohérente sont désormais sûres et les performances GPU augmentent fortement (ex. 0,62 → 3,03 FPS). Le reste du projet reste inchangé : les optimisations précédentes et les blocages (fuzz‑tests, DispatchMesh, compatibilité driver) persistent."
-  },
-  {
-   "sha": "f2248f0689ba10123f48f0ed33ef249b05f0a8e4",
-   "date": "2026-11-26",
-   "title": "D3D12.X: UMA windows in a driver heap on NVIDIA, 4.9x FPS (0.62 -> 3.03)",
-   "summary": "Le nouveau commit place les fenêtres UMA cohérentes dans un heap driver CUSTOM au même adresse que le titre, évitant l’import via OpenExistingHeapFromAddress qui était très lent sur NVIDIA. Cette amélioration s’inscrit dans la suite du chantier d’optimisation du heap driver lancé par le commit b84e037, en résolvant le goulet d’étranglement des charges et atomiques GPU. Le résultat est un gain de 4,9× de FPS et une réduction drastique du temps GPU par frame, tout en conservant la compatibilité des pointeurs du jeu. Le reste des optimisations (caches PSO, préparation des shaders) reste inchangé, et les limites liées aux fuzz‑tests ou au support complet des drivers persistent."
-  },
-  {
-   "sha": "fa671a2fb2fd8b394ec678bd24dd04a17c415365",
-   "date": "2026-11-27",
-   "title": "D3D12.X: UMA windows in a driver heap on NVIDIA, 4.9x FPS (0.62 -> 3.03)",
-   "summary": "Ce merge intègre définitivement la PR #2844, qui remplace les fenêtres cohérentes UMA importées par des heaps pilotes CUSTOM L0 sur NVIDIA et initialise le backend graphique avant le code invité. Ce changement conclut le chantier entamé dans les commits précédents pour supprimer le goulot d'étranglement d'OpenExistingHeapFromAddress, tout en ajoutant un test de non-régression de l'ordre d'initialisation. Les accès mémoire et atomiques compute sur ces zones ne subissent plus de pénalité massive, ce qui multiplie par près de cinq le framerate dans le monde sans crash ni retrait de périphérique."
-  },
-  {
-   "sha": "c2ee10e4e905eb736e56953c52b749e18bcc7ede",
-   "date": "2026-11-27",
-   "title": "Tests: detile every TTPF archive entry and check mip chains",
-   "summary": "Le nouveau commit renforce les tests de décodage de textures TTPF en dé‑tilant chaque entrée d’une archive et en vérifiant les chaînes de mip‑maps, y compris les cubemaps dupliqués. Cette amélioration poursuit le chantier de validation des textures entamé par les précédents travaux de tiling et de mip‑chain, en comblant une lacune où certaines entrées étaient ignorées. Le test couvre désormais 912 / 912 entrées au lieu de 909 / 912, sans modifier le code de traitement des textures à l’exécution. Ainsi, la fiabilité des vérifications de conformité texture est accrue, mais cela n’affecte pas encore les performances ou la prise en charge des jeux réels."
-  },
-  {
-   "sha": "8617577b67c3b2c67542ff3d47d6e631967c16c6",
-   "date": "2026-11-27",
-   "title": "xcl run: XCL_PREPARE=0 starts the title without the shader preparation",
-   "summary": "Le nouveau commit introduit la variable d’environnement XCL_PREPARE. Lorsque XCL_PREPARE=0, la phase de préparation des shaders affichée dans la fenêtre de lancement est sautée et le titre compile les shaders à la volée, comme avant le chantier #2555. Cette option vient compléter les précédentes améliorations du cache et de la persistance des PSO en offrant un moyen de contourner le long temps d’attente sur un cache froid. Ainsi, les développeurs peuvent à nouveau lancer rapidement un titre pour tester de petites modifications, mais la compilation dynamique reste sujette aux pauses de construction pendant le jeu."
-  },
-  {
-   "sha": "83b008188efbf954b846667f48d75e3fa9310a01",
-   "date": "2026-11-27",
-   "title": "xcl run: XCL_PREPARE=0 starts the title without the shader preparation",
-   "summary": "Le commit ajoute la variable d’environnement XCL_PREPARE qui, lorsqu’elle vaut 0, désactive la phase de préparation des shaders affichée avant le lancement du titre. Cette option vient clore le chantier commencé avec #2555, qui imposait la préparation systématique, en offrant une issue de secours pour les titres à froid cache très longs. Le reste du projet reste inchangé : le heap driver CUSTOM, le cache two‑pass et la persistance des PSO continuent de fonctionner comme avant. Ainsi, on peut désormais lancer un jeu immédiatement au prix de pauses de compilation shader pendant le jeu, ou garder la préparation pour éviter ces pauses."
-  },
   {
    "sha": "623d02e465a17497a757a4ce867f482b0a6c8f3b",
    "date": "2026-11-27",
@@ -240,6 +180,66 @@
    "date": "2026-11-28",
    "title": "Shaders: share verified compute blobs across preparation worker counts",
    "summary": "Le nouveau commit introduit un mécanisme de partage des blobs de calcul vérifiés entre les différents comptes de workers de préparation. Ainsi, le receipt `warm_blobs::Verified` conserve les blobs validés pour un adaptateur donné et les réutilise même si le nombre de workers change, évitant ainsi des re‑validations coûteuses. Cette amélioration poursuit le chantier d’optimisation du pipeline de préparation lancé par les correctifs de workers et les snapshots sparse, en résolvant le blocage où chaque changement de `XCL_PREPARE_WORKERS` forçait une re‑validation complète. Désormais, les launches subséquents gagnent du temps de démarrage, bien que la validation sur Windows et l’impact global sur les smoke‑tests restent à confirmer."
+  },
+  {
+   "sha": "2de1544d9115612bc6aed748a2d6b36a13109d8f",
+   "date": "2026-11-24",
+   "title": "Recompiler: geometry ES's s_setpc and gs_start bound structured stretches in every wave form",
+   "summary": "Le commit corrige la gestion des `s_setpc_b64` en mode géométrie, en faisant en sorte que ces instructions terminent toujours le stretch structuré, quel que soit le type de wave (split ou native). Il remplace l’ancien flag `phase_split` par les champs `geometry` et `gs_entry`, garantissant que le saut vers `gs_start` ne laisse plus de code ES s’exécuter hors du contexte prévu. Cette modification poursuit le chantier de fiabilité du recompileur : elle élimine un bug de branchement qui pouvait entraîner des exécutions incorrectes et rend les nouveaux tests de géométrie verts."
+  },
+  {
+   "sha": "632c699f8d50098576b1a1f63b2c80157f6b7729",
+   "date": "2026-11-24",
+   "title": "Recompiler: route huge compute programs through the direct DXIL translator",
+   "summary": "Le nouveau commit introduit la fonction `defer_direct_compute` qui, lorsqu’un programme compute « huge » est traité dans le chemin de probe non bloquant (`dxc::cached_only`), signale « DXIL not compiled yet » au lieu de compiler synchroniquement. Cela complète le chantier de réduction des blocages du thread titre amorcé par la gestion des gros programmes DXIL, en différant la traduction directe et en conservant le comportement hors probe. Désormais les programmes compute volumineux sont traduits en arrière‑plan, évitant les pauses perceptibles, tandis que les petits programmes continuent d’utiliser le chemin HLSL habituel."
+  },
+  {
+   "sha": "098caf55fd170884d88576f87f0a3b67ff20dc01",
+   "date": "2026-11-24",
+   "title": "Recompiler: route huge compute programs through the direct DXIL translator",
+   "summary": ""
+  },
+  {
+   "sha": "93ea614b216066b401cba8533c0108912c9f01c3",
+   "date": "2026-11-28",
+   "title": "Direct DXIL: MSAA loads clamp out-of-range sample indices before loading",
+   "summary": "Le commit ajuste la construction du benchmark en initialisant d’abord les valeurs publiques de `Config` puis en remplaçant la map `mounts`, contournant le champ privé `input_profile` qui bloquait la compilation CI. Cette modification s’inscrit dans la série de correctifs visant à rendre les benchmarks plus robustes (voir les ajouts de métadonnées et de corrélations précédents). Elle ne change pas le comportement fonctionnel du moteur DXIL, mais permet désormais aux cibles de benchmark de compiler et de s’exécuter sans erreur. Le reste du projet reste inchangé : les améliorations DXIL MSAA et le plafonnement UMA continuent d’être effectifs."
+  },
+  {
+   "sha": "f52da00243416a5824cca60520c686491719d0db",
+   "date": "2026-11-28",
+   "title": "Recompiler: route huge compute programs through the direct DXIL translator",
+   "summary": "Le commit corrige la construction du benchmark en initialisant d’abord les champs publics de `Config` puis en remplaçant la map `mounts`, évitant ainsi l’accès au champ privé `input_profile` qui faisait échouer la CI. Cette modification poursuit le chantier d’amélioration de la fiabilité des benchmarks entamé par les ajouts de métadonnées et les correctifs de configuration. Elle ne change pas le comportement fonctionnel du recompileur : les tests unitaires, géométriques et les mesures de performances restent inchangés, mais le benchmark compile maintenant pour toutes les cibles. Aucun nouveau blocage n’est introduit, la limitation précédente sur les programmes compute « huge » reste inchangée."
+  },
+  {
+   "sha": "dc684f21664d4c68a15564dba9a79c25174cd651",
+   "date": "2026-11-28",
+   "title": "Recompiler: geometry ES's s_setpc and gs_start bound structured stretches in every wave form",
+   "summary": "Le commit modifie la construction du benchmark en initialisant d’abord les valeurs publiques de `Config` puis en remplaçant la map publique `mounts`, évitant ainsi l’accès au champ privé `input_profile` qui faisait échouer la CI. Cette correction poursuit le chantier d’amélioration de la fiabilité des benchmarks lancé récemment (voir les commits f1171e4 et 93ea614). Désormais les benchmarks peuvent être compilés pour toutes les cibles sans erreur, mais les tests retail et la suite de smoke‑tests restent à valider."
+  },
+  {
+   "sha": "3c586fce4909550ad70c7635d76ccf795d86f679",
+   "date": "2026-11-28",
+   "title": "Recompiler: route huge compute programs through the direct DXIL translator",
+   "summary": ""
+  },
+  {
+   "sha": "e582b3231628c05400b457239f1728c7d090905e",
+   "date": "2026-11-28",
+   "title": "Tests: construct benchmark config without private fields",
+   "summary": "Le nouveau commit modifie la construction du benchmark runtime en créant d’abord une configuration par défaut puis en remplissant le champ public `mounts`, évitant ainsi l’accès au champ privé `input_profile` qui bloquait la compilation sous Windows. Cette correction poursuit la série de correctifs récents visant à rendre les benchmarks fiables et à débloquer la CI (voir les précédents ajustements de `Config` et de la construction du benchmark). Désormais le benchmark compile et s’exécute sans erreur de compilation, mais cela ne touche pas encore les tests retail ni les exécutions sous Linux/Wine."
+  },
+  {
+   "sha": "773046d1f663327cef213760fc79a70784b0f0de",
+   "date": "2026-11-28",
+   "title": "Recompiler: geometry ES's s_setpc and gs_start bound structured stretches in every wave form",
+   "summary": "Le commit corrige la gestion du `s_setpc_b64` en mode géométrie : il force la fin du stretch structuré à chaque forme d'onde et garantit que le saut vers `gs_start` ne laisse pas de code ES s’exécuter après. Cette modification remplace l’ancien drapeau `phase_split` par les champs `geometry` et `gs_entry`, poursuivant le chantier d’amélioration de la structuration du flux de contrôle. Désormais les programmes géométriques ne subissent plus de chute de branche entre ES et GS, même en wave64 native, ce qui élimine un blocage identifié dans les tests `geometry_early_setpc_ends_the_es_in_every_wave_form` et `geometry_padding_before_gs_start_keeps_its_entry`. Aucun nouveau problème n’est introduit, mais l’impact sur les tests retail et la suite de smoke‑tests reste à vérifier."
+  },
+  {
+   "sha": "e13d6250432d486502971781e9589a330e548d24",
+   "date": "2026-11-28",
+   "title": "Direct DXIL: MSAA loads clamp out-of-range sample indices before loading",
+   "summary": "Le commit ajoute un clamp de l’indice d’échantillon hors‑borne vers 0 avant chaque `textureLoad` MSAA, évitant ainsi tout accès mémoire invalide sur les GPU RDNA4. Cette modification poursuit le chantier de fiabilité du traducteur Direct DXIL initié par les correctifs de chargement MSAA et de blocage de compilation. Le comportement visible pour les indices valides reste inchangé, mais les charges hors‑borne ne provoquent plus de faute. Le traducteur passe de la version 7 à 8, ce qui invalide le cache des conteneurs directs."
   }
  ]
 }

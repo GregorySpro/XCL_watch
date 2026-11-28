@@ -1,24 +1,6 @@
 {
- "state": "Après ce changement, le recompileur compile toujours sans erreur, les 263 tests restent verts et le bloc MSAA empêche toujours les crashs AMD. La nouvelle télémétrie fournit des logs sur les temps d’appel, les pipelines lents et les statistiques de cache driver, enrichissant la visibilité sur la préparation. Les validations sur GPU AMD restent à faire, et l’étape suivante sera d’intégrer ces mesures au CI et d’évaluer l’impact sur la latence avec des manifestes volumineux.",
+ "state": "Après ce changement, le recompileur continue de compiler sans erreur et les 263 tests restent verts. La télémétrie et la limitation à 500 pipelines compute restent en place, et le bloc MSAA empêche toujours les crashs AMD. La prise en charge directe des groupes 2‑D/3‑D élimine les erreurs précédentes liées aux programmes multidimensionnels, mais les validations GPU AMD restent à réaliser. La prochaine étape probable sera d’intégrer ces nouvelles traductions au CI et de vérifier l’impact sur la latence avec des manifestes volumineux, tout en poursuivant les tests sur matériel AMD.",
  "entries": [
-  {
-   "sha": "d85f2c6c34a7a349def5893d9af22bb79614e774",
-   "date": "2026-11-28",
-   "title": "D3D12.X: read wait cells without faulting",
-   "summary": "Le commit ajoute une lecture sécurisée des cellules d’attente D3D12 X en évitant les fautes de page. Il introduit un chemin rapide basé sur des chargements atomiques acquire pour les zones UMA engagées et, en dehors, utilise `ReadProcessMemory` pour capturer un instantané sans provoquer de fault. Cette amélioration poursuit le chantier de fiabilité du traitement des wait‑cells amorcé par les précédents correctifs de lecture et de planification sparse, et elle rend désormais possible de lire des wait‑cells même si la mémoire a été dé‑committée, sans bloquer le thread de soumission. Aucun test réel sur titres ou GPU AMD/NVIDIA n’a été effectué, donc le comportement en production reste incertain."
-  },
-  {
-   "sha": "f2c0d36ff01a7b5c7d2a58e682249a5e8bfc4647",
-   "date": "2026-11-28",
-   "title": "D3D12.X: own sparse planning observations",
-   "summary": "Le nouveau commit introduit des « snapshots » d’observations de planification sparse, permettant de capturer l’état du sparse mapping (génération, époque, pages réclamées et observations) avant de libérer le verrou d’état. Cette évolution poursuit le chantier amorcé par les snapshots sparse précédents, en rendant la construction du plan d’upload indépendante de l’état live, sans toutefois activer le mode de planification déverrouillé. Désormais les tests unitaires montrent que le plan peut être construit uniquement à partir de ces snapshots, mais l’impact sur les titres retail et les GPU AMD/NVIDIA reste à vérifier."
-  },
-  {
-   "sha": "b801633e98709ae9450c00033921bdbefd155475",
-   "date": "2026-11-28",
-   "title": "D3D12.X: keep unlocked sparse planning inert",
-   "summary": "Le commit désactive définitivement l’activation du mode « unlocked sparse planning », le laissant inactif dans le code et retirant le switch `XCL_SPARSE_UNLOCKED_PLAN` du README. Cette modification poursuit le chantier amorcé par les snapshots sparse, en éliminant un chemin d’exécution plus lent qui faisait des observations et du hachage sous l’état live. Le projet continue de compiler et les tests restent verts, mais aucun test retail ou sur GPU AMD/NVIDIA n’a été effectué pour ce changement. Ainsi, le fast‑path sparse reste inchangé et les blocages de performances persistent."
-  },
   {
    "sha": "f1171e4e47363ddcb49a47a29686455dbe8b7b62",
    "date": "2026-11-28",
@@ -240,6 +222,24 @@
    "date": "2026-11-28",
    "title": "Shaders: report bounded preparation timing",
    "summary": "Le commit ajoute une télémétrie détaillée du temps de préparation bornée, enregistrant chaque appel de driver qui dure ≥ 1 s ainsi que des agrégats (total, max, dépassement de budget). Il s’insère dans la série de travaux sur la préparation historique en complétant les mesures déjà présentes pour les pipelines compute et graphics. Désormais on peut identifier quels pipelines ralentissent le lancement et voir les effets du cache driver, mais la prise en charge AMD reste non testée."
+  },
+  {
+   "sha": "5eb483888eecb956983c4a7d16ab15a132100744",
+   "date": "2026-11-28",
+   "title": "Merge nvidia-dev into main (makes #2572 mergeable)",
+   "summary": "Le merge intègre les travaux de la branche nvidia‑dev dans main, conservant l’option XCL_PREPARE_HISTORY_PRESENT et ajoutant le support de l’identité exacte des recettes graphiques/mesh dans le manifeste. Le code ajoute une fonction on_first_use_graphics qui enregistre la clé de recette au premier usage et expose ce champ dans Pending. Ainsi, la préparation historique peut désormais inclure les pipelines graphiques exacts, en plus des compute, tout en restant limitée à 500 pipelines et à un budget temps. Aucun nouveau blocage n’est introduit, mais la validation GPU AMD reste à faire."
+  },
+  {
+   "sha": "daae0330b95c43b868f8957c29dc4ccae90ac8ef",
+   "date": "2026-11-28",
+   "title": "Merge nvidia-dev into main (makes #2572 mergeable)",
+   "summary": "Le commit met à jour le glue de traduction vers la version v5 et retire la règle qui excluait les groupes de threads 2‑D/3‑D du chemin direct DXIL. Ainsi les shaders compute avec des dimensions multiples sont à nouveau traduits via le chemin direct, comme le faisait le traducteur depuis le commit 746f7ddc. Cette modification s’inscrit dans la continuité du merge nvidia‑dev, qui intègre de nombreuses améliorations, et débloque la traduction de centaines de programmes compute qui étaient auparavant redirigés vers le chemin HLSL. Désormais les tests CPU valident ces groupes et les tests GPU vérifient que chaque lane reçoit les threads consécutifs de la console."
+  },
+  {
+   "sha": "765b2c5bfff6754e8c9886a73e188a86aca3c64c",
+   "date": "2026-11-28",
+   "title": "Merge nvidia-dev into main (makes #2572 mergeable)",
+   "summary": ""
   }
  ]
 }

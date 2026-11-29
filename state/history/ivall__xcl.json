@@ -1,12 +1,6 @@
 {
- "state": "Après l’intégration, le projet continue de passer tous les smoke tests, les tests unitaires et les pipelines sous Windows 11, avec le cache disque stable et les identités de cache préparé désormais déterministes. Le nouveau mécanisme de canonisation réduit le nombre de compilations DXC redondantes, améliorant les performances du cache sans affecter les résultats existants. Les blocages précédents (test à 24 Hz, validation du workflow_dispatch en production, couverture AMD/wave64/AOT) restent inchangés. La prochaine étape probable reste de tester le dispatch en conditions réelles et d’étendre les suites de tests aux configurations AMD et aux chemins AOT non couverts.",
+ "state": "Après ce changement, le projet continue de réussir les smoke tests, les tests unitaires et les pipelines sous Windows 11, avec le cache canonisé et les identités de cache stables. Le support du nouveau titre retail est maintenant documenté : le rendu 3D est possible (≈5 fps) après pré‑compilation des shaders, mais le jeu reste instable et présente des artefacts, surtout sur les GPU non‑NVIDIA. Les blocages précédents (test à 24 Hz, workflow_dispatch, couverture AMD/wave64/AOT) sont toujours en cours, et la prochaine étape logique sera de stabiliser le rendu du jeu (réduction des artefacts) et d’automatiser la pré‑compilation des shaders pour les configurations AMD.",
  "entries": [
-  {
-   "sha": "063e5163306290539e18f1044672617929ec29cc",
-   "date": "2026-11-29",
-   "title": "Frame clock: a 24 Hz frame interval (41,667 µs) is a valid one",
-   "summary": "Le commit ajoute la prise en charge d’un intervalle de rafraîchissement de 24 Hz (41 667 µs ± 42) dans la fonction `interval_valid`. Cette modification s’insère dans la série d’ajustements du timing d’affichage, suivant les correctifs récents sur les root signatures et le pool de shaders, et débloque la possibilité pour les titres de demander 24 Hz sans recevoir E_INVALIDARG. Le reste du projet reste inchangé : les pipelines D3D12.X continuent de fonctionner de façon fiable, mais aucun test réel n’a encore vérifié le comportement sur un titre demandant réellement 24 Hz, et la compatibilité AMD n’est pas confirmée."
-  },
   {
    "sha": "0b6363eac0872dccea742e06629ef8f7c3e74a1c",
    "date": "2026-11-29",
@@ -240,6 +234,12 @@
    "date": "2026-11-29",
    "title": "Recompiler: canonicalize generated HLSL cache keys",
    "summary": "Le nouveau commit canonise les sources HLSL générées avant de consulter le cache DXIL, éliminant les recompilations redondantes dues uniquement à des commentaires ou à une indentation extérieure tout en conservant une clé exacte pour les constructions sensibles aux lignes ou les sources modifiées en debug. Cette amélioration s’inscrit dans la série d’optimisations du cache déjà amorcée (identités déterministes, séparation des clés, persistance rapide) et vient réduire le travail inutile du compilateur DXC. Désormais, les shaders identiques à l‑exception de ces différences superficielles partagent la même entrée DXIL, ce qui diminue le temps de compilation et la charge disque ; les cas où la précision ligne‑par‑ligne est requise restent inchangés. Aucun nouveau blocage n’est introduit, mais la couverture AMD/wave64/AOT reste toujours absente."
+  },
+  {
+   "sha": "22d0454949f2573f916154b512e469b36adb38a3",
+   "date": "2026-11-29",
+   "title": "README: update the newer retail game's status, what works and limits",
+   "summary": "Le commit met à jour le tableau d’état du jeu le plus récent testé. Il indique que le monde 3D se charge et s’affiche (avec des artefacts) à environ 5 fps sur RTX 5090, mais que les shaders doivent être pré‑compilés et que les GPU AMD requièrent la branche amd‑dev. Cette modification poursuit la série d’évaluations de compatibilité des jeux, remplaçant l’estimation vague de 60 % par une description plus précise et en soulignant les nouvelles exigences. Elle montre que le projet peut désormais afficher le monde 3D d’un titre retail, mais reste bloqué par les artefacts graphiques et la nécessité de pré‑compilation."
   }
  ]
 }

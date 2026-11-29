@@ -1,18 +1,6 @@
 {
- "state": "Après ce changement, le recompileur continue de supporter `v_mullit_f32` et `v_cvt_off_f32_i4` ainsi que les arrondis SNORM 2‑bits et les chargements D16, avec les tests GPU qui passent sur RTX 5070 Ti et l’iGPU RDNA2. Les quatre tests de géométrie liés aux safe‑barriers et aux épilogues sans store sont de nouveau verts, confirmant que le refus conditionnel fonctionne comme prévu. Les blocages majeurs (validation à 24 Hz, support AMD complet, unwinding complexe) restent en suspens, et la prochaine étape probable reste d’ajouter le test à 24 Hz et d’étendre les vérifications d’intégration avec les thunks, tout en surveillant les cas où `ds_permute_b32` ou d’autres instructions doivent être rejetées.",
+ "state": "Après ce changement, le projet continue de fonctionner comme décrit dans l’état connu : le recompileur supporte toujours `v_mullit_f32`, `v_cvt_off_f32_i4`, les arrondis SNORM 2‑bits, les chargements D16, et les tests GPU restent verts sur RTX 5070 Ti et l’iGPU RDNA2, avec les quatre tests de géométrie réussis. Le nouveau filtre anti‑spam est maintenant capable d’org‑bloquer les auteurs de spam à haute confiance et de lancer un back‑fill via `workflow_dispatch`, ce qui devrait réduire les interruptions liées aux issues malveillantes. Les blocages majeurs du projet (validation à 24 Hz, support AMD complet, unwinding complexe) restent en suspens, et la prochaine étape probable reste d’ajouter le test à 24 Hz et d’étendre les vérifications d’intégration, tout en surveillant l’impact du filtre renforcé sur le flux de contributions.",
  "entries": [
-  {
-   "sha": "ffdcd331c468d252035c0255d715e12baf042ea0",
-   "date": "2026-11-29",
-   "title": "DirectStorage: a queue made with AutoSubmitDisabled waits for Submit",
-   "summary": "Le commit introduit la prise en charge de l’option `AutoSubmitDisabled` pour les files DirectStorage : les files créées avec ce drapeau n’envoient plus automatiquement les requêtes lorsqu’elles sont à moitié pleines, mais attendent un appel explicite à `Submit` (ou `CancelRequestsWithTag`/`Close`). Cette évolution poursuit le chantier entamé par l’ajout du code d’erreur `E_MEMORY_QUEUE_PRIORITY`, en affinant davantage le comportement des files mémoire non‑realtime. Désormais les titres qui utilisent `AutoSubmitDisabled` peuvent garantir l’ordre d’écriture des listes de pages avant le traitement, alors que les files créées sans ce drapeau conservent le comportement précédent. Il reste à confirmer que ce nouveau mécanisme fonctionne correctement sur toutes les architectures GPU et avec les jeux réels."
-  },
-  {
-   "sha": "28bda9208ba746a17422d77a0b51e1266f165062",
-   "date": "2026-11-29",
-   "title": "Memory: enforce placeholder replacement and region bounds",
-   "summary": "Le nouveau commit renforce la gestion des placeholders mémoire en imposant le remplacement explicite et en limitant les réservations et libérations aux limites de région valides. Cette correction vient clôturer le chantier de fuites de RAM et de tiles D3D12 introduites par des appels `VirtualAlloc`/`VirtualFree` incorrects, suite aux précédents travaux sur DirectStorage et le recyclage de ressources. Désormais les appels qui ne respectent pas les règles (`MEM_REPLACE_PLACEHOLDER` sans réserve, dépassement de région, etc.) sont rejetés avec les erreurs Windows appropriées, ce qui empêche les fuites et les commits hors limites. Les tests unitaires associés confirment que ces cas d’erreur sont bien capturés, mais la validation sur GPU réels et scénarios d’applications réelles reste à faire."
-  },
   {
    "sha": "e5614bc946dc37a5bf53280dce6f0dbd0710a790",
    "date": "2026-11-29",
@@ -240,6 +228,18 @@
    "date": "2026-11-29",
    "title": "Tests: fix 4 geometry tests broken on main by split-ES safe-barrier and no-store epilogue merges",
    "summary": ""
+  },
+  {
+   "sha": "22badc956fa634e2850c46fc91b09b2800113294",
+   "date": "2026-11-29",
+   "title": "CI: org-block high-confidence spam authors and add backfill dispatch",
+   "summary": "Le nouveau commit renforce la protection contre le spam sur le dépôt en ajoutant un blocage d’utilisateurs d’organisation pour les comptes jugés « high‑confidence spam » et en introduisant un mode de backfill via workflow_dispatch pour analyser les issues récentes. Cette évolution s’inscrit après une série de correctifs fonctionnels du recompileur, marquant un passage du travail purement technique à l’amélioration de la chaîne CI/CD. Désormais les spams les plus évidents seront automatiquement bloqués au niveau de l’organisation, tandis que les cas borderline ou les bots restent exclus du blocage. Le backfill permet de nettoyer rétroactivement les issues des dernières heures, mais la vraie efficacité du blocage dépendra de la configuration du token SPAM_ORG_BLOCK_TOKEN."
+  },
+  {
+   "sha": "37be0959cbd4d144268c71fcea113f650ddea360",
+   "date": "2026-11-29",
+   "title": "CI: org-block high-confidence spam authors and add backfill dispatch",
+   "summary": "Le nouveau commit renforce le filtre anti‑spam en ajoutant la capacité d‑bloquer au niveau de l’organisation les comptes jugés « high‑confidence spam », uniquement quand le verdict est un déclencheur dur ou que le score dépasse le seuil. Il introduit aussi un mode `workflow_dispatch` permettant de lancer un back‑fill qui parcourt les issues récentes et bloque les spammeurs déjà actifs. Cette évolution poursuit la série de mesures de protection CI mise en place récemment et rend désormais possible de neutraliser et d’org‑bloquer automatiquement les comptes malveillants, tout en conservant les règles d’exclusion (bots, scores faibles, comptes de confiance). Aucun changement n’est apporté au recompileur, donc les capacités de compilation et les tests GPU restent inchangés."
   }
  ]
 }

@@ -1,66 +1,6 @@
 {
- "state": "Après ce changement, les smoke tests continuent de réussir sous Windows 11, avec les caches canonisés et les identités stables, et le script garantit que les variables d’environnement du parent ne sont plus altérées. Les artefacts graphiques sur le titre retail persistent et la pré‑compilation manuelle des shaders reste nécessaire, surtout pour les GPU AMD. Les blocages précédents (test à 24 Hz, workflow_dispatch, couverture AMD/wave64/AOT) sont toujours en cours, et la prochaine étape probable reste la réduction des artefacts et l’automatisation de la préparation des shaders pour AMD.",
+ "state": "Après ce changement, le pipeline D3D12.X continue de fonctionner avec les twins depth‑stencil et le GPU‑awake AMD, et le problème de `s_barrier` reste résolu. Le recompiler produit un DXIL correct pour les extensions double et les `movrel`, et les drapeaux DXIL sont maintenant cohérents avec le code réellement présent après optimisation. Les quatre tests DXIL restent en échec, les shaders AMD nécessitent toujours une pré‑compilation et les artefacts graphiques persistent. La prochaine étape probable reste l’automatisation de la préparation des shaders et la validation des tests DXIL, tout en surveillant d’éventuels nouveaux échecs liés aux calculs de `max_vgpr`.",
  "entries": [
-  {
-   "sha": "0ecec4dc838b3fa0278fea35e757f486cd42f55e",
-   "date": "2026-11-29",
-   "title": "D3D12.X: prioritize ranked pipeline preloads",
-   "summary": "Le nouveau commit réordonne la phase de préchargement des pipelines en donnant la priorité aux pipelines déjà utilisés lors d’une exécution précédente. Il ajoute une fonction qui détecte si des préchargements classés sont encore en file d’attente et empêche la construction spéculative de pipelines inconnus tant que ces préchargements ne sont pas terminés. Cette modification s’inscrit dans la série d’optimisations du démarrage (gestion du .pdata, prise en charge du 24 Hz, etc.) et permet de réduire le nombre de pipelines construits au démarrage, tout en conservant le même comportement pour les pipelines non classés. Elle ne change pas les fonctionnalités déjà fonctionnelles, mais améliore la répartition du temps de compilation ; aucune régression majeure n’est signalée."
-  },
-  {
-   "sha": "7a572ab261595d5153076053baadc60fb10201b0",
-   "date": "2026-11-29",
-   "title": "Shaders: prepare post-present pipeline history",
-   "summary": "Le nouveau commit introduit la prise en charge d’un historique « post‑present » pour les pipelines shaders, permettant de préparer les variantes compute demandées après le dernier présent d’une exécution enregistrée. Cette évolution poursuit le chantier de préparation de l’historique (voir les précédents travaux sur la priorisation des préchargements et la sélection de pipelines) et corrige le blocage où les pipelines post‑present restaient sur le chemin de lancement. Désormais il est possible de préparer jusqu’à 4 096 pipelines demandés après le dernier présent, avec un plafonnement à deux workers pour les pièces indirectes, ce qui améliore le temps de préparation sans toutefois garantir un gain de performance global."
-  },
-  {
-   "sha": "a26b5d7bcee09aabc468b96b3a2907530a649b12",
-   "date": "2026-11-29",
-   "title": "Recompiler: LDS ds_sub_u32 hides its negation from the driver (RTX 50 refuses it)",
-   "summary": "Le changement modifie l’émission des opérations LDS `sub_u32`/`sub` afin de masquer la négation derrière un bit‑opération de vague (`WaveActiveBitOr(0)`), contournant ainsi le refus des drivers NVIDIA Blackwell (E_OUTOFMEMORY). Cette correction poursuit le chantier de fiabilité du recompileur, qui avait déjà traité des problèmes de saturation, d’unwinding et de préchargement de pipelines. Désormais les programmes compute utilisant ces instructions peuvent être créés sur les RTX 50 ; les tests unitaires associés passent, mais les autres parties du pipeline restent inchangées."
-  },
-  {
-   "sha": "384329143516800fed78c1e4b4c195fabaefe53c",
-   "date": "2026-11-29",
-   "title": "D3D12.X: harden PresentX compositor and single-plane sub-rect scaling",
-   "summary": "Le commit renforce le compositeur PresentX en libérant correctement la racine de signature COM et en ajoutant de nombreuses validations d’entrée (dimensions, format, plan non‑vide) avant de créer les PSO. Il limite aussi le nombre de plans enregistrés et gère le sous‑rectange dynamique d’un seul plan, tout en corrigeant un test unit . Cette évolution poursuit le chantier de fiabilité du présentateur amorcé par les précédents correctifs (leak de pipeline, validation du timing, unwind, etc.) et permet désormais de tomber proprement sur le chemin de copie simple lorsqu’une configuration n’est pas supportée, réduisant les fuites et les plantages liés aux présentations multi‑plan."
-  },
-  {
-   "sha": "c59c9cf11f50006ad6a7d0d0965016e0dfb4ffab",
-   "date": "2026-11-29",
-   "title": "D3D12.X: fix null device allocation info null-deref, overflow, and RowPitch truncation",
-   "summary": ""
-  },
-  {
-   "sha": "961a5f1a4a23e58071081d93cf50a8c1b874d116",
-   "date": "2026-11-29",
-   "title": "D3D12.X: report UMA DXGI backing and D3D12 heap commit without allocating UMA",
-   "summary": "Le nouveau commit introduit une fonction `uma::existing()` qui permet de lire la fenêtre UMA déjà initialisée sans en créer une nouvelle, et il enrichit le rapport mémoire en séparant les octets consommés par les tas D3D12 des fenêtres UMA comptées par DXGI. Cette modification poursuit le chantier de précision du suivi mémoire amorcé par les correctifs de reporting et de gestion des pools de shaders, en évitant le double‑compte des ressources UMA. Désormais le snapshot mémoire ne déclenche plus d’allocation UMA et le rapport indique clairement la part des tas D3D12 et des fenêtres UMA, ce qui était auparavant ambigu."
-  },
-  {
-   "sha": "e5786baa534285ecd8aa2f219a46fc7417a05e62",
-   "date": "2026-11-29",
-   "title": "D3D12.X: let independent submits bypass a busy copy pool",
-   "summary": "Le commit autorise les soumissions indépendantes à contourner le pool de copies partagé lorsqu’il est occupé, en essayant de verrouiller un mutex global et, en cas de blocage, en exécutant directement le travail sur le thread appelant. Cette amélioration poursuit le chantier de réduction de la contention du worker‑pool introduit récemment, en débloquant les soumissions parallèles de textures et de détilement. Le test montre que les appels indépendants ne sont plus retardés, ce qui renforce la fluidité du pipeline sans modifier le comportement déjà stabilisé du reste du système. Aucun nouveau problème apparent n’est signalé, la compatibilité avec les cartes GTX 1650 reste intacte."
-  },
-  {
-   "sha": "2be6c01bb55f3a661be45f11da442313c04d52bd",
-   "date": "2026-11-29",
-   "title": "Direct DXIL: lower i64 min/max as compare/select",
-   "summary": "Le commit remplace les intrinsics DXIL `i64` min/max par des comparaisons + select, contournant un plantage du driver Radeon RX 6800M qui suspendait le device lors de la création de pipelines. Cette modification s’insère dans la série d’améliorations du recompileur et du support DXIL, poursuivant le chantier de fiabilité des opérations 64 bits. Elle permet désormais de créer des pipelines contenant ces opérations sans suspension, mais les autres incertitudes (validation 24 Hz, support AMD complet) restent inchangées. Aucun nouveau blocage n’est introduit, les tests unitaires couvrant ces ops passent."
-  },
-  {
-   "sha": "1c70f3f7d1c59a023901bbbab83fbbc6231c0607",
-   "date": "2026-11-29",
-   "title": "Recompiler: direct DXIL makes a pointer to storage again in each block",
-   "summary": "Le nouveau commit ajuste l’optimisation du recompileur DXIL en ne fusionnant les `getelementptr` identiques que à l’intérieur d’un même bloc, sauf lorsqu’ils pointent vers une constante globale. Cette modification corrige le plantage de vkd3d‑proton sous Linux où cinq programmes compute Direct‑DXIL généraient du SPIR‑V invalide à cause d’un pointeur hors du domaine de domination. Elle s’inscrit dans la série de correctifs du backend Direct‑DXIL (voir le contournement i64 min/max) et débloque la conversion correcte de ces programmes, tout en conservant les précédents gains de CSE au niveau du dominator tree."
-  },
-  {
-   "sha": "e872f23d5239857088c31bce1464f6cb41a56755",
-   "date": "2026-11-29",
-   "title": "DXIL: filter OOB triangles, gate no-store emits, and clamp LDS in lower_geom",
-   "summary": "Le commit corrige trois bugs du basculement DXIL ES+GS en filtrant les triangles hors limites, en bloquant les émissions sans stockage et en limitant les accès LDS. Ces correctifs s’insèrent dans la série d’améliorations du recompileur DXIL (voir les récents fixes de min/max i64 et de getelementptr) et débloquent la génération de géométrie correcte lorsqu’une vague dépasse 256 sommets ou utilise le mode split‑wave LDS. Désormais les pipelines géométriques ne produiront plus d’indices de triangle hors plage et ne liront plus de mémoire LDS invalide, mais les autres blocages (validation 24 Hz, support AMD étendu, unwinding complexe) restent inchangés."
-  },
   {
    "sha": "ca9baa63f5dd4c0075722a93c40d861475dc33d6",
    "date": "2026-11-29",
@@ -240,6 +180,66 @@
    "date": "2026-11-29",
    "title": "Scripts: apply smoke overrides to the same child environment",
    "summary": "Le commit ajuste le script de smoke test pour injecter les quatre variables d’environnement (`XCL_PREPARE`, `XCL_NETWORK`, `XCL_RUN_SECONDS`, `XCL_ACTIVITY`) directement dans le snapshot de l’environnement du processus enfant, garantissant que les valeurs du processus appelant restent inchangées. Cette modification poursuit la série d’ajustements du script de smoke (voir 3ad7e45/c00ec72) en résolvant le problème où les overrides du parent pouvaient être écrasés ou perdus. Désormais les tests de smoke utilisent les paramètres attendus même si le parent définit des valeurs conflictuelles, mais le lancement réel du titre retail, la préparation des shaders et le trafic réseau restent non testés."
+  },
+  {
+   "sha": "efcc2855898a90ddef94f863604458c2135c008f",
+   "date": "2026-11-29",
+   "title": "Shaders: capture hashes and copies a shader outside the capture lock",
+   "summary": "Le commit déplace le calcul du hash et la copie du bytecode shader hors du verrou global, ne gardant le lock que pour mettre à jour les statistiques et insérer le hash dans le set. Cette modification poursuit la série d’optimisations du cache et du pipeline en réduisant la contention entre les workers de création de pipelines, ce qui améliore légèrement les performances de smoke tests (plus de frames et un pic de mémoire plus élevé). Elle ne change pas le comportement fonctionnel du rendu ; les artefacts graphiques restent, tout comme la nécessité de pré‑compiler les shaders pour AMD. Aucun nouveau blocage n’est introduit, mais la stabilité du système de capture de shaders est renforcée."
+  },
+  {
+   "sha": "bcd8b26a04d4f19b81a3d968672e43370b4c2920",
+   "date": "2026-11-29",
+   "title": "kernelx: PAGE_GRAPHICS_NOACCESS memory is not GPU-visible title memory",
+   "summary": "Le commit corrige la prise en compte des protections PAGE_GRAPHICS_NOACCESS en les excluant du routage GPU‑visible. Cette modification s’inscrit dans la série d’optimisations du gestionnaire de mémoire (kernelx) qui vise à mieux distinguer les allocations réellement accessibles par le GPU. Elle évite désormais que des pages marquées NOACCESS soient traitées comme des heaps graphiques, réduisant ainsi le pic de mémoire réservé et les copies inutiles. Le reste du pipeline (caches shaders, contention de lock, etc.) reste inchangé, les artefacts graphiques persistent."
+  },
+  {
+   "sha": "4dec235c7e09e7d170966f937fe290a7d2a2e18c",
+   "date": "2026-11-29",
+   "title": "D3D12.X: keep AMD GPUs awake between a title's submits (XCL_GPU_AWAKE)",
+   "summary": "Le nouveau commit ajoute un mécanisme « GPU awake » qui, sur les GPU AMD RDNA2/3, maintient le GPU actif entre les soumissions de listes de commandes en lançant de petites dispatches de calcul en arrière‑plan. Cette fonctionnalité s’insère dans la série d’optimisations du pipeline et de la gestion du matériel, en ciblant spécifiquement le problème de perte de fréquence de shader qui ralentissait les frames de 20‑30 % sur AMD. Elle ne change rien aux tests unitaires DXIL qui échouent toujours, mais le smoke test continue de passer sans crash et les métriques mémoire restent inchangées. Ainsi, les performances sur AMD devraient s’améliorer, tandis que les artefacts graphiques et la pré‑compilation des shaders restent les blocages ouverts."
+  },
+  {
+   "sha": "ad3666417873f40fdaa51807190ca18467b7709b",
+   "date": "2026-11-29",
+   "title": "xcl run: XCL_RAM_MB caps the RAM the process holds",
+   "summary": "Le nouveau commit introduit la variable d’environnement XCL_RAM_MB qui impose une limite stricte à la taille du working set du processus, avec une option « auto » qui ajuste dynamiquement le plafond pour garder une réserve RAM définie. Cette fonctionnalité s’ajoute à la série d’optimisations récentes (gestion du cache, réveil GPU AMD) en ciblant maintenant la consommation de mémoire système, ce qui devrait réduire les pics de RAM lorsque les titres retail chargent de gros mondes. Elle ne résout pas les artefacts graphiques ni le besoin de pré‑compiler les shaders, mais elle permet de prévenir l’épuisement de la mémoire sur des machines déjà très sollicitées."
+  },
+  {
+   "sha": "e58042aa42a1dc3427d28d576b25002bdb5cbc1d",
+   "date": "2026-11-29",
+   "title": "D3D12.X: translate list #146 enhanced barrier groups into legacy texture transitions",
+   "summary": "Le nouveau commit ajoute la traduction des groupes de barrières améliorées (slot #146) en transitions legacy D3D12_RESOURCE_BARRIER, en mappant les layouts et accès console vers les états PC et en gérant les cas spéciaux (BEGIN_ONLY/END_ONLY, sous‑ressources partielles, UNDEFINED). Cette fonctionnalité s’inscrit dans la série d’optimisations du pipeline et complète le mécanisme d’UAV barrier déjà présent, tout en restant désactivable via XCL_BARRIER_GROUPS=0. Elle permet désormais de faire passer les barrières textures du titre vers le driver sans déclencher d’erreurs D3D12, mais les tests unitaires DXIL restent échoués et les artefacts graphiques ne sont pas encore résolus."
+  },
+  {
+   "sha": "702c2d9d0cc87fc8aea38bc6d35ba423f75a617d",
+   "date": "2026-11-29",
+   "title": "D3D12.X: depth UAV twins on by default, stencil twins copied with the plane",
+   "summary": "Le commit active par défaut la création de « twins » UAV pour les buffers de profondeur et ajoute la copie du twin du plan stencil autour des barrières, alors que précédemment cela était désactivé via XCL_DEPTH_UAV_TWIN. Cette modification s’inscrit dans la suite d’améliorations du traitement des barrières et du cache shader, en complétant la prise en charge du stencil qui posait des erreurs E_INVALIDARG. Désormais les titres qui utilisent des buffers depth‑stencil en UAV ne plantent plus et les copies stencil sont correctement synchronisées, mais les artefacts graphiques restent non résolus."
+  },
+  {
+   "sha": "b129968a3cbda17d8145de9a618c5e048108b7aa",
+   "date": "2026-11-29",
+   "title": "Recompiler: encode direct DXIL with bitcode abbreviations",
+   "summary": ""
+  },
+  {
+   "sha": "5dd0bdb367f11cdb317adef99b8080c040ac4e74",
+   "date": "2026-11-29",
+   "title": "Recompiler: early-exit-safe multi-wave s_barrier in direct DXIL",
+   "summary": "Le nouveau commit introduit un mécanisme de barrière multi‑wave « early‑exit‑safe » dans le traducteur DXIL direct, évitant que les vagues qui quittent prématurément bloquent les autres. Cette amélioration s’inscrit dans la suite d’optimisations du recompiler qui vise à remplacer les fallback HLSL + DXC par une implémentation native fiable. Désormais les programmes compute et mesh contenant `s_barrier` peuvent s’exécuter sans risque de blocage, notamment sur les GPU NVIDIA, tandis que les tests existants restent à vérifier pour confirmer l’absence de régressions."
+  },
+  {
+   "sha": "702fd1ffa69c1922ab0a537433f7947f21b05e94",
+   "date": "2026-11-29",
+   "title": "Recompiler: fix Direct DXIL live double-ext scan and movrel VGPR range",
+   "summary": "Le nouveau commit corrige deux bugs du traducteur Direct DXIL : la détection des extensions double ne se base plus sur toutes les instructions mais uniquement sur celles réellement vivantes, et le calcul du VGPR maximal pour les instructions `v_movrel*` inclut maintenant l’ensemble du programme et applique le masque 0xFF sur M0 comme le font les GPU RDNA2. Cette correction s’inscrit dans la suite d’optimisations du recompiler (post‑barrière sécurisée, GPU‑awake, gestion des twins) et permet de générer du DXIL plus conforme, notamment pour les mouvements relatifs de VGPR. Elle ne débloque pas encore les tests unitaires DXIL, mais élimine des faux positifs de drapeau double‑extension et améliore la prise en charge des `movrel` qui pouvaient manquer des VGPRs."
+  },
+  {
+   "sha": "5b0d5fa3d65d9aa61567f8603154d818a9307846",
+   "date": "2026-11-29",
+   "title": "Recompiler: fold constant CFG terminators and recompute live DXIL flags",
+   "summary": "Le nouveau commit améliore le recompiler DXIL en pliant les terminaux de CFG constants et en recalculant les drapeaux de fonctionnalités vivantes. Il corrige notamment la perte de drapeaux pour les atomiques 64 bits et élimine les phi inutiles après le pliage, ce qui poursuit la série d’optimisations du CFG entamée précédemment. Désormais les shaders qui ne contiennent plus d’instructions liées aux doubles, aux atomes 64 bits ou aux chargements UAV voient leurs drapeaux correspondants retirés, évitant les rejets du validateur. Le reste du pipeline reste inchangé, les tests DXIL restent en échec et les artefacts graphiques persistent."
   }
  ]
 }

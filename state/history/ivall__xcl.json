@@ -1,18 +1,6 @@
 {
- "state": "Après l’ajout du .pdata, le projet conserve son état précédent : les pipelines D3D12.X sont stables, le pool de shaders fonctionne, les tests unitaires continuent de réussir (2605 pass, 4 échecs liés aux fuzz DXIL) et les nouveaux tests d’unwind passent. Les incertitudes restent les mêmes : il faut encore valider l’effet de la prise en charge du 24 Hz en jeu et le support AMD, ainsi que vérifier que l’unwinding fonctionne dans des scénarios de jeu plus complexes. La prochaine étape probable sera d’ajouter un titre de test sollicitant 24 Hz et d’étendre les vérifications d’intégration, incluant maintenant les scénarios d’exception où les thunks sont présents.",
+ "state": "Après l’intégration, les pipelines D3D12.X restent stables, le pool de shaders fonctionne et les tests unitaires continuent de passer (2605 pass, 4 échecs liés aux fuzz DXIL). Le nouveau mécanisme d’historique post‑present ajoute une option `XCL_PREPARE_HISTORY_PRESENT=tail` et limite le nombre de workers à deux pour les pièces indirectes, évitant les sur‑charges de thread. Le projet conserve les réductions de préchargement déjà obtenues (≈ 64 % de pipelines construits au démarrage) et n’introduit pas de régression visible. Les incertitudes restantes (validation du 24 Hz, support AMD, unwinding complexe) demeurent, la prochaine étape probable étant d’ajouter un titre de test à 24 Hz et d’étendre les vérifications d’intégration avec les thunks.",
  "entries": [
-  {
-   "sha": "47ccaf40c867be8f0e611833759a9af776a6ee15",
-   "date": "2026-11-28",
-   "title": "Docs & Scripts: add TESTING.md, deterministic auto-triage, and live testing feed",
-   "summary": ""
-  },
-  {
-   "sha": "7db2f391cefd748d47c7de63d50dd43ebb852185",
-   "date": "2026-11-28",
-   "title": "Scripts: set git identity inside testing-feed work repo",
-   "summary": "Le commit ajuste le workflow GitHub Actions qui publie le fichier queue.json en configurant l’identité Git du bot github‑actions après l’initialisation du dépôt temporaire. Cette modification corrige un ordre d’exécution qui pouvait laisser le dépôt sans configuration d’auteur, évitant ainsi d’éventuelles erreurs de commit. Elle s’inscrit dans la continuité du chantier d’auto‑triage et de feed de test automatisé, en consolidant la fiabilité du processus de mise à jour du flux. Le reste du pipeline reste inchangé : les tests continuent de passer et les blocages précédents (télémétrie, limite de 500 pipelines compute, validations AMD) sont toujours en place."
-  },
   {
    "sha": "75ae2dffd09b38a9f2af08e0a4742059bb388238",
    "date": "2026-11-28",
@@ -240,6 +228,18 @@
    "date": "2026-11-29",
    "title": "D3D12.X: register x64 .pdata unwind info for stub and guard thunks",
    "summary": "Le nouveau commit enregistre les informations d’unwind (.pdata) pour les thunks x64 générés par les stubs et les gardes, en utilisant la fonction utilitaire `alloc_code_with_unwind`. Cela corrige un problème d’unwinding SEH/C++ qui faisait que Windows les traitait comme fonctions feuilles, bloquant le dump de threads et les exceptions. Le changement s’insère dans la série d’améliorations du recompileur et du runtime, en suivant les précédents travaux sur la fiabilité du code généré. Désormais les appels via les stubs et les gardes peuvent être correctement déroulés lors d’une exception ; les tests d’unwind passent, mais l’impact sur les jeux réels reste à vérifier."
+  },
+  {
+   "sha": "0ecec4dc838b3fa0278fea35e757f486cd42f55e",
+   "date": "2026-11-29",
+   "title": "D3D12.X: prioritize ranked pipeline preloads",
+   "summary": "Le nouveau commit réordonne la phase de préchargement des pipelines en donnant la priorité aux pipelines déjà utilisés lors d’une exécution précédente. Il ajoute une fonction qui détecte si des préchargements classés sont encore en file d’attente et empêche la construction spéculative de pipelines inconnus tant que ces préchargements ne sont pas terminés. Cette modification s’inscrit dans la série d’optimisations du démarrage (gestion du .pdata, prise en charge du 24 Hz, etc.) et permet de réduire le nombre de pipelines construits au démarrage, tout en conservant le même comportement pour les pipelines non classés. Elle ne change pas les fonctionnalités déjà fonctionnelles, mais améliore la répartition du temps de compilation ; aucune régression majeure n’est signalée."
+  },
+  {
+   "sha": "7a572ab261595d5153076053baadc60fb10201b0",
+   "date": "2026-11-29",
+   "title": "Shaders: prepare post-present pipeline history",
+   "summary": "Le nouveau commit introduit la prise en charge d’un historique « post‑present » pour les pipelines shaders, permettant de préparer les variantes compute demandées après le dernier présent d’une exécution enregistrée. Cette évolution poursuit le chantier de préparation de l’historique (voir les précédents travaux sur la priorisation des préchargements et la sélection de pipelines) et corrige le blocage où les pipelines post‑present restaient sur le chemin de lancement. Désormais il est possible de préparer jusqu’à 4 096 pipelines demandés après le dernier présent, avec un plafonnement à deux workers pour les pièces indirectes, ce qui améliore le temps de préparation sans toutefois garantir un gain de performance global."
   }
  ]
 }

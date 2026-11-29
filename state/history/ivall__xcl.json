@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le pipeline D3D12.X continue de fonctionner avec les twins depth‑stencil et le GPU‑awake AMD, et le problème de `s_barrier` reste résolu. Le recompiler produit un DXIL correct pour les extensions double et les `movrel`, et les drapeaux DXIL sont maintenant cohérents avec le code réellement présent après optimisation. Les quatre tests DXIL restent en échec, les shaders AMD nécessitent toujours une pré‑compilation et les artefacts graphiques persistent. La prochaine étape probable reste l’automatisation de la préparation des shaders et la validation des tests DXIL, tout en surveillant d’éventuels nouveaux échecs liés aux calculs de `max_vgpr`.",
+ "state": "Après l’ajout du nouveau seuil, le pipeline D3D12.X fonctionne toujours avec les twins depth‑stencil et le GPU‑awake AMD, et le problème `s_barrier` reste résolu. Le recompiler produit désormais un DXIL compact pour les shaders très ramifiés (≥ 2 000 blocs), ce qui diminue la taille du DXIL et évite les gros coûts de compilation driver. Les quatre tests DXIL restent en échec, les shaders AMD nécessitent encore une pré‑compilation et les artefacts graphiques persistent. La prochaine étape probable reste l’automatisation de la préparation des shaders et la validation des tests DXIL, tout en surveillant d’éventuels nouveaux échecs liés aux calculs de `max_vgpr`.",
  "entries": [
-  {
-   "sha": "ca9baa63f5dd4c0075722a93c40d861475dc33d6",
-   "date": "2026-11-29",
-   "title": "Recompiler: honor MSG_GS_DONE emit and cut ops in Direct DXIL and HLSL",
-   "summary": ""
-  },
   {
    "sha": "f409867a1eae8cc109f567fa1c16e18f7b8d24b4",
    "date": "2026-11-29",
@@ -240,6 +234,12 @@
    "date": "2026-11-29",
    "title": "Recompiler: fold constant CFG terminators and recompute live DXIL flags",
    "summary": "Le nouveau commit améliore le recompiler DXIL en pliant les terminaux de CFG constants et en recalculant les drapeaux de fonctionnalités vivantes. Il corrige notamment la perte de drapeaux pour les atomiques 64 bits et élimine les phi inutiles après le pliage, ce qui poursuit la série d’optimisations du CFG entamée précédemment. Désormais les shaders qui ne contiennent plus d’instructions liées aux doubles, aux atomes 64 bits ou aux chargements UAV voient leurs drapeaux correspondants retirés, évitant les rejets du validateur. Le reste du pipeline reste inchangé, les tests DXIL restent en échec et les artefacts graphiques persistent."
+  },
+  {
+   "sha": "8c9e83feb053ca64e485c5e85070b668211636a0",
+   "date": "2026-11-29",
+   "title": "Recompiler: compact form also for branch-heavy programs of 2000+ blocks",
+   "summary": "Le nouveau commit étend le mode compact du recompiler DXIL aux programmes très ramifiés, en abaissant le seuil à 10 000 instructions ou 2 000 blocs atteignables. Cette évolution poursuit la série d’optimisations du recompiler qui avait déjà corrigé le calcul des VGPR et la gestion des extensions double, et elle débloque la génération de DXIL compact pour de gros shaders compute qui auparavant restaient en forme « plain », réduisant drastiquement la taille du bytecode et le temps de compilation driver. Le reste du pipeline (twins depth‑stencil, GPU‑awake AMD, correct DXIL flags) reste inchangé, et les tests DXIL continuent d’échouer pour d’autres raisons."
   }
  ]
 }

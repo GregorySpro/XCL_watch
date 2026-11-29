@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le projet compile toujours et les tests unitaires restent verts (2592 passes, 4 échecs persistants). Le pipeline DXIL fonctionne comme avant, et les nouvelles structures de recyclage (ReservedPool, PendingRecycle) sont actives, avec le pool limité à 512 entrées par appareil. Le suivi du private data empêche le recyclage des textures marquées, limitant les risques de fuite. Il reste à valider en CI la stabilité du pool sous charge et à vérifier que les textures recyclées conservent les bons états, avant d’étendre éventuellement la taille du pool ou d’ajuster les seuils d’éviction.",
+ "state": "Après l’ajout du nettoyage des flags Xbox et du support `FORCE_MEMORY_BASED_ABI`, le projet compile toujours, les tests unitaires restent verts (2592 passes, 4 échecs persistants) et le pipeline DXIL fonctionne comme avant. Le nouveau mécanisme de sanitisation des blobs de signature racine empêche les échecs de `CreateRootSignature` sur PC, et le layout des signatures reflète correctement le spill complet lorsqu’il est requis. Il reste à valider en CI la stabilité du pool de textures sous charge et à vérifier que les états des textures recyclées restent corrects, ainsi qu’à surveiller les quatre tests encore échoués qui pourraient être liés à d’autres parties du système. La prochaine étape probable sera d’étendre les tests de compatibilité root‑signature sous différentes configurations GPU et d’ajuster les seuils du pool si nécessaire.",
  "entries": [
-  {
-   "sha": "b937fbab2964b2c142f5d13662b91b00f99b9848",
-   "date": "2026-11-28",
-   "title": "D3D12.X: a list's own GPU writes land in a sparse chunk the CPU changed",
-   "summary": ""
-  },
   {
    "sha": "bba710e299e936089030f4640a121b0b0329b378",
    "date": "2026-11-28",
@@ -240,6 +234,12 @@
    "date": "2026-11-29",
    "title": "D3D12.X: recycle released reserved sampled textures by description and state",
    "summary": "Le nouveau commit introduit un mécanisme de recyclage des textures réservées libérées, en les stockant dans un pool limité par description et état uniforme. Il s’appuie sur les précédents travaux d’amélioration du pipeline DXIL et de la stabilité du système, en ajoutant le suivi du private data pour éviter les fuites et en intégrant le recyclage dans le processus de libération tardive. Désormais les placements de textures peuvent réutiliser des ressources déjà créées, ce qui réduit les appels coûteux à CreateReservedResource et GetResourceTiling ; les problèmes de fuite de données privées restent toutefois à surveiller."
+  },
+  {
+   "sha": "b10cc4c6766adc947c2054ada4a2af98be15108d",
+   "date": "2026-11-29",
+   "title": "D3D12.X: strip Xbox root signature flags for PC and honor FORCE_MEMORY_BASED_ABI",
+   "summary": "Le nouveau commit nettoie les flags de signature racine propres à la Xbox lorsqu’ils sont passés à l’API PC `CreateRootSignature`, et implémente la prise en charge du flag `FORCE_MEMORY_BASED_ABI` qui force le spill de tous les paramètres racine en mémoire. Cette modification s’inscrit dans la continuité du chantier de compatibilité D3D12.X, en résolvant un blocage où les signatures contenant ces bits étaient rejetées par le driver PC, ce qui cassait les créations de command signatures et les dessins. Désormais les blobs sont « sanitisés » avant l’appel PC et, si le flag est présent, le layout force le spill complet, élargissant la prise en charge des signatures Xbox sur Windows. Le reste du pipeline (recyclage de textures, DXIL direct, scripts CI) reste inchangé."
   }
  ]
 }

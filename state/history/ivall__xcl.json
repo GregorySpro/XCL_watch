@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le projet continue de réussir les smoke tests, les tests unitaires et les pipelines sous Windows 11, avec le cache canonisé et les identités de cache stables. Le nouveau titre retail charge toujours son monde 3D (≈5 fps) mais présente encore des artefacts graphiques, surtout sur les GPU non‑NVIDIA, et les shaders doivent toujours être pré‑compilés manuellement pour les configurations NVIDIA. Les blocages précédents (test à 24 Hz, workflow_dispatch, couverture AMD/wave64/AOT) restent en cours, et la prochaine étape probable reste la réduction des artefacts et l’automatisation de la pré‑compilation des shaders pour AMD.",
+ "state": "Après ce changement, les smoke tests continuent de réussir sous Windows 11, avec les caches canonisés et les identités stables, et le script garantit que les variables d’environnement du parent ne sont plus altérées. Les artefacts graphiques sur le titre retail persistent et la pré‑compilation manuelle des shaders reste nécessaire, surtout pour les GPU AMD. Les blocages précédents (test à 24 Hz, workflow_dispatch, couverture AMD/wave64/AOT) sont toujours en cours, et la prochaine étape probable reste la réduction des artefacts et l’automatisation de la préparation des shaders pour AMD.",
  "entries": [
-  {
-   "sha": "7a649b0e7341c1daf1bcf2f3101e9518a8a8c16f",
-   "date": "2026-11-29",
-   "title": "D3D12.X: register x64 .pdata unwind info for stub and guard thunks",
-   "summary": "Le nouveau commit enregistre les informations d’unwind (.pdata) pour les thunks x64 générés par les stubs et les gardes, en utilisant la fonction utilitaire `alloc_code_with_unwind`. Cela corrige un problème d’unwinding SEH/C++ qui faisait que Windows les traitait comme fonctions feuilles, bloquant le dump de threads et les exceptions. Le changement s’insère dans la série d’améliorations du recompileur et du runtime, en suivant les précédents travaux sur la fiabilité du code généré. Désormais les appels via les stubs et les gardes peuvent être correctement déroulés lors d’une exception ; les tests d’unwind passent, mais l’impact sur les jeux réels reste à vérifier."
-  },
   {
    "sha": "0ecec4dc838b3fa0278fea35e757f486cd42f55e",
    "date": "2026-11-29",
@@ -240,6 +234,12 @@
    "date": "2026-11-29",
    "title": "Update README.md",
    "summary": "Le commit ne fait qu’une petite modification du tableau du README : il retire la mention de la pré‑compilation des shaders et précise que les artefacts graphiques sont « some » plutôt que « with graphical artifacts ». Cette retouche poursuit la mise à jour de la documentation du dernier titre retail, en simplifiant la description après les récents travaux d’optimisation du cache et de stabilisation du rendu. Elle ne change rien au code ; le projet reste dans le même état fonctionnel, avec le même niveau de performance (~5 fps) et les mêmes limitations sur AMD."
+  },
+  {
+   "sha": "b38197ae60974cf5f280e8dfffc4ce554e815590",
+   "date": "2026-11-29",
+   "title": "Scripts: apply smoke overrides to the same child environment",
+   "summary": "Le commit ajuste le script de smoke test pour injecter les quatre variables d’environnement (`XCL_PREPARE`, `XCL_NETWORK`, `XCL_RUN_SECONDS`, `XCL_ACTIVITY`) directement dans le snapshot de l’environnement du processus enfant, garantissant que les valeurs du processus appelant restent inchangées. Cette modification poursuit la série d’ajustements du script de smoke (voir 3ad7e45/c00ec72) en résolvant le problème où les overrides du parent pouvaient être écrasés ou perdus. Désormais les tests de smoke utilisent les paramètres attendus même si le parent définit des valeurs conflictuelles, mais le lancement réel du titre retail, la préparation des shaders et le trafic réseau restent non testés."
   }
  ]
 }

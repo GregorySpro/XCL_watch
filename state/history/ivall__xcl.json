@@ -1,12 +1,6 @@
 {
- "state": "Après ce correctif, le projet compile et les tests unitaires restent verts (2592 passes, 4 échecs déjà présents). Les shaders générés avec heap_structured_buffer, texture_load et wave_all_equal valident correctement les flags DXIL (SFI0 = 0x200_0000, 0x200_0800, etc.) et les appels aux nouvelles conditions de flag ne provoquent plus de rejet par dxil.dll. Le reste du pipeline (traduction directe DXIL, tests CI, scripts d’automatisation) fonctionne comme décrit dans l’état connu, et aucune nouvelle régression n’est apparente. La prochaine étape consistera à surveiller la stabilité globale en CI et à ajuster éventuellement les seuils d’erreurs LLM, mais le blocage lié aux flags DXIL est résolu.",
+ "state": "Après ce changement, le projet compile toujours et les tests unitaires restent verts (2592 passes, 4 échecs persistants). Le pipeline DXIL fonctionne comme avant, et les nouvelles structures de recyclage (ReservedPool, PendingRecycle) sont actives, avec le pool limité à 512 entrées par appareil. Le suivi du private data empêche le recyclage des textures marquées, limitant les risques de fuite. Il reste à valider en CI la stabilité du pool sous charge et à vérifier que les textures recyclées conservent les bons états, avant d’étendre éventuellement la taille du pool ou d’ajuster les seuils d’éviction.",
  "entries": [
-  {
-   "sha": "22247810d6afb0a3940ef28d5d865299ff993998",
-   "date": "2026-11-28",
-   "title": "Recompiler: keep DispatchX rendezvous branch wave-uniform",
-   "summary": "Le commit rend la branche qui teste la limite DispatchX explicitement wave‑uniforme en l’encapsulant avec `WaveActiveAllTrue`. Cette modification poursuit le chantier amorcé par le correctif ad19a1c qui rendait la branche wave‑uniforme, en éliminant le problème de divergence de contrôle qui faisait échouer le rendez‑vous split‑wave64 sur du matériel NVIDIA wave32. Désormais le recompileur génère du HLSL contenant `if (WaveActiveAllTrue(xcl_dispatch_limited))`, ce qui garantit que le split‑wave64 ne se retrouve plus dans un flux divergent et que les groupes partiellement vivants sont correctement écrits. Le problème reste à vérifier sur AMD/Intel et sur du hardware native‑wave64."
-  },
   {
    "sha": "b937fbab2964b2c142f5d13662b91b00f99b9848",
    "date": "2026-11-28",
@@ -240,6 +234,12 @@
    "date": "2026-11-28",
    "title": "DXIL: fix heap_structured_buffer, texture_load, and wave_all_equal feature flags",
    "summary": "Le commit corrige les drapeaux de fonctionnalités associés à trois opérations DXIL : heap_structured_buffer, texture_load et wave_all_equal. En alignant les constructeurs d’opérations avec les règles du validateur DXC 1.9, il retire un flag superflu sur les buffers structurés, affine la condition d’activation du flag TypedUavLoadAdditionalFormats selon le nombre de composantes, et fait en sorte que wave_all_equal déclenche immédiatement les flags Int64Ops/Doubles. Cette mise à jour poursuit le chantier de conformité du traducteur DXIL initié précédemment et permet désormais de générer des shaders qui passent la validation DXC 1.9 sans erreurs de flags, ce qui était bloquant avant."
+  },
+  {
+   "sha": "7d96cad2af99dfef814f36b6101647b129d0bd6c",
+   "date": "2026-11-29",
+   "title": "D3D12.X: recycle released reserved sampled textures by description and state",
+   "summary": "Le nouveau commit introduit un mécanisme de recyclage des textures réservées libérées, en les stockant dans un pool limité par description et état uniforme. Il s’appuie sur les précédents travaux d’amélioration du pipeline DXIL et de la stabilité du système, en ajoutant le suivi du private data pour éviter les fuites et en intégrant le recyclage dans le processus de libération tardive. Désormais les placements de textures peuvent réutiliser des ressources déjà créées, ce qui réduit les appels coûteux à CreateReservedResource et GetResourceTiling ; les problèmes de fuite de données privées restent toutefois à surveiller."
   }
  ]
 }

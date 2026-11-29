@@ -1,18 +1,6 @@
 {
- "state": "Après ce changement, le recompileur supporte correctement `v_mullit_f32` et `v_cvt_off_f32_i4`, avec les tests GPU qui valident 2 656 lignes d’entrée sur deux cartes (NVIDIA RTX 5070 Ti et AMD RDNA2 iGPU). Les précédents correctifs (arrondi SNORM 2‑bits, charges D16, zéro f16) restent actifs et les tests unitaires globaux sont toujours à 2 605 passes / 4 échecs liés aux fuzz DXIL. Les blocages majeurs (validation 24 Hz, support AMD complet, unwinding complexe) persistent, et la prochaine étape probable reste d’ajouter le test à 24 Hz et d’étendre les vérifications d’intégration avec les thunks, tout en surveillant les scénarios où `ds_permute_b32` ou les nouvelles instructions doivent être refusés (ex. demi‑waves 64‑lane).",
+ "state": "Après ce changement, le recompileur continue de supporter `v_mullit_f32` et `v_cvt_off_f32_i4` ainsi que les arrondis SNORM 2‑bits et les chargements D16, avec les tests GPU qui passent sur RTX 5070 Ti et l’iGPU RDNA2. Les quatre tests de géométrie liés aux safe‑barriers et aux épilogues sans store sont de nouveau verts, confirmant que le refus conditionnel fonctionne comme prévu. Les blocages majeurs (validation à 24 Hz, support AMD complet, unwinding complexe) restent en suspens, et la prochaine étape probable reste d’ajouter le test à 24 Hz et d’étendre les vérifications d’intégration avec les thunks, tout en surveillant les cas où `ds_permute_b32` ou d’autres instructions doivent être rejetées.",
  "entries": [
-  {
-   "sha": "fa204595a488c60c6c5f905244f0172072c9c2a9",
-   "date": "2026-11-29",
-   "title": "Scripts: drop lagging status:success search filter so new green PRs appear immediately",
-   "summary": "Le commit retire le filtre de recherche GitHub `status:success` du script de construction du flux de PR, afin que les nouvelles PR apparaissent immédiatement en filtrant directement sur les CheckRuns en temps réel. Cette modification poursuit le chantier d’amélioration du triage automatisé entamé par les ajouts de cache et de robustesse LLM, en éliminant un goulot d’attente lié à l’indexation tardive de GitHub. Désormais les PR fraîchement ouvertes et vertes sont prises en compte sans délai, mais la logique de mergeabilité reste différée à l’étape B, donc la validation finale n’est pas encore affectée."
-  },
-  {
-   "sha": "696ff28776a9622f99b1aeefbb29ba688825dea0",
-   "date": "2026-11-29",
-   "title": "DirectStorage: a memory queue that is not realtime gets its own error",
-   "summary": "Le commit ajoute un nouveau code d’erreur `E_MEMORY_QUEUE_PRIORITY` pour les files d’attente DirectStorage de type mémoire dont la priorité n’est pas `REALTIME`. Cette modification affine la logique de validation déjà existante (qui renvoyait auparavant l’erreur générique `E_QUEUE_PRIORITY`) en distinguant les cas spécifiques, et le test associé a été mis à jour pour vérifier ce nouveau comportement. Elle s’inscrit dans la continuité du chantier de robustesse du système de files d’attente DirectStorage, en apportant une granularité d’erreur supplémentaire. Désormais les appels `CreateQueue` retournent l’erreur précise lorsqu’une priorité invalide est fournie à une file mémoire, tout en conservant le traitement des autres priorités comme avant."
-  },
   {
    "sha": "ffdcd331c468d252035c0255d715e12baf042ea0",
    "date": "2026-11-29",
@@ -240,6 +228,18 @@
    "date": "2026-11-29",
    "title": "Recompiler: translate v_mullit_f32 and v_cvt_off_f32_i4 as RDNA2 runs them",
    "summary": "Le nouveau commit ajoute la traduction exacte des instructions `v_mullit_f32` et `v_cvt_off_f32_i4` du matériel RDNA2 dans les deux backends du recompileur (HLSL + DXC et Direct DXIL). Cette évolution poursuit la série de correctifs qui implémente les comportements spécifiques du GPU, comme le support récent de `ds_permute_b32`. Elle permet désormais de reproduire fidèlement les cas spéciaux de multiplication et de conversion d’offset, tout en conservant les précédents correctifs (arrondi SNORM 2‑bits, charges D16, préservation du zéro f16). Les tests GPU couvrent l’ensemble des combinaisons mesurées et passent, mais il reste incertain si des cas extrêmes (ex. dénormalisés, NaN avec payloads différents) seront correctement gérés."
+  },
+  {
+   "sha": "468190c23ff1ea19b9c606b3296d3c59bb77fda3",
+   "date": "2026-11-29",
+   "title": "Tests: fix 4 geometry tests broken on main by split-ES safe-barrier and no-store epilogue merges",
+   "summary": "Le commit corrige quatre tests de géométrie qui échouaient à cause de l’interaction entre le refus de split‑wave64 ES lorsqu’un safe‑barrier est actif et les nouvelles règles de filtrage des émissions sans stockage. En retirant les préfixes ES inutiles, en ajustant les points de départ GS et en ajoutant des vérifications d’émission, les tests reprennent correctement. Cette modification poursuit le chantier de stabilisation du recompileur autour des barrières de sécurité et des exports geometry, et débloque maintenant la validation des passes ES/GS split‑wave64 dans les scénarios testés."
+  },
+  {
+   "sha": "24d21a41423ebdceec7824272bdd83cd4f16c4ab",
+   "date": "2026-11-29",
+   "title": "Tests: fix 4 geometry tests broken on main by split-ES safe-barrier and no-store epilogue merges",
+   "summary": ""
   }
  ]
 }

@@ -1,36 +1,6 @@
 {
- "state": "Après ce changement, le mécanisme de dump de frames fonctionne comme prévu : les tests unitaires couvrant les nouvelles règles passent, et les runs de smoke sur AMD montrent aucune régression. Le reste du projet reste tel que décrit dans l’état connu — le pipeline de lecture‑écriture de textures coalescées fonctionne, les masques u128 et les root signatures sont stables, et les tests d’intégration DirectStorage restent à lancer. Le prochain point d’attention sera de vérifier que la désactivation des dumps ne déclenche aucun effet de bord sur les configurations NVIDIA/Intel et de poursuivre les tests d’intégration liés aux protections de pages.",
+ "state": "Après l’ajout du .pdata, le projet conserve son état précédent : les pipelines D3D12.X sont stables, le pool de shaders fonctionne, les tests unitaires continuent de réussir (2605 pass, 4 échecs liés aux fuzz DXIL) et les nouveaux tests d’unwind passent. Les incertitudes restent les mêmes : il faut encore valider l’effet de la prise en charge du 24 Hz en jeu et le support AMD, ainsi que vérifier que l’unwinding fonctionne dans des scénarios de jeu plus complexes. La prochaine étape probable sera d’ajouter un titre de test sollicitant 24 Hz et d’étendre les vérifications d’intégration, incluant maintenant les scénarios d’exception où les thunks sont présents.",
  "entries": [
-  {
-   "sha": "765b2c5bfff6754e8c9886a73e188a86aca3c64c",
-   "date": "2026-11-28",
-   "title": "Merge nvidia-dev into main (makes #2572 mergeable)",
-   "summary": ""
-  },
-  {
-   "sha": "c5980984f9a6b0e0c9f200892aac2c6b3ac3084b",
-   "date": "2026-11-28",
-   "title": "Tests: verify worker whole-form cache artifacts",
-   "summary": "Le nouveau test vérifie que la préparation au lancement crée directement les artefacts complets du cache driver, en plus des morceaux découpés, sans passer par l’ancien compteur de programmes séparés. Cette modification poursuit le chantier de visibilité et de fiabilité des préparations historiques, en remplaçant une assertion obsolète par une inspection des fichiers `.pso`. Désormais on peut confirmer que chaque morceau et le pipeline complet sont bien écrits sur le disque, mais la validation reste limitée aux GPU NVIDIA, les cartes AMD n’étant pas encore testées."
-  },
-  {
-   "sha": "beeb81be4b7e96fce26a54615be9ee170474c19e",
-   "date": "2026-11-28",
-   "title": "Tests: verify worker whole-form cache artifacts",
-   "summary": "Le nouveau test vérifie que la préparation au lancement crée bien les artefacts complets du cache driver (blob `.pso` unique) en plus des morceaux découpés (`.chain.pso`). Cela poursuit le chantier de visibilité sur les préparations historiques en remplaçant l’ancien compteur de programmes séparés par une inspection directe des fichiers. Le test confirme que le worker génère au moins deux morceaux et exactement un artefact complet, ce qui était incertain après les merges précédents. Le reste du projet (limite 500 pipelines, télémétrie, bloc MSAA) reste inchangé, et les validations AMD restent à faire."
-  },
-  {
-   "sha": "d0390bbf52e9418de4541a245abc09d7751fe8a7",
-   "date": "2026-11-28",
-   "title": "Docs & Scripts: add TESTING.md, deterministic auto-triage, and live testing feed",
-   "summary": "Le nouveau commit ajoute une documentation structurée (TESTING.md, AGENTS.md, CLAUDE.md, CONTRIBUTING.md) et des scripts d’auto‑triage ainsi qu’un flux de file d’attente de tests, visant à standardiser le processus de test et de merge‑check des PR. Cela poursuit le chantier d’amélioration des outils de CI et de visibilité, en complétant les précédents travaux sur la préparation historique et les manifestes. Le projet bénéficie maintenant d’un guide de test en tiers et d’un mécanisme automatisé pour identifier les PR prêtes à être testées ou mergées, mais cela n’affecte pas directement le code de compilation ou les shaders. Les capacités de compilation et les tests existants restent inchangés, tandis que la gestion des PR devient plus fiable et transparente."
-  },
-  {
-   "sha": "954cd6983a60620b86105383ed1f148ea6fdb99c",
-   "date": "2026-11-28",
-   "title": "Docs & Scripts: add TESTING.md, deterministic auto-triage, and live testing feed",
-   "summary": "Le nouveau commit ajoute des scripts Python et des workflows GitHub pour automatiser le triage des PR et publier un flux de file d’attente de tests. Cette amélioration poursuit le chantier d’amélioration des outils introduit par le commit d’ajout de la documentation et des scripts d’auto‑triage, en rendant le processus de labellisation et de sélection des PR déterministe et sans exécution de code non fiable. Désormais, les PR sont classées automatiquement (area, gpu, besoins de rebase, état du merge‑check) et les PR prêtes à être testées sont exposées via un fichier `queue.json` mis à jour toutes les 15 minutes. Le reste du pipeline (télémétrie, limites de pipelines, bloc MSAA, support des groupes 2‑D/3‑D) reste inchangé, et les validations AMD sont toujours en attente."
-  },
   {
    "sha": "47ccaf40c867be8f0e611833759a9af776a6ee15",
    "date": "2026-11-28",
@@ -240,6 +210,36 @@
    "date": "2026-11-29",
    "title": "D3D12.X: check lazy texture level texels without detiling",
    "summary": ""
+  },
+  {
+   "sha": "8d1519e7c424a52c3028ceb9bdf25e8ef22af7ee",
+   "date": "2026-11-29",
+   "title": "Recompiler: add BVH box-grow ULP, ray NaN/Inf inactivation, and triangle mode 0",
+   "summary": "Le nouveau commit ajoute la prise en compte du « box‑grow » en ULP, de l’invalidation des rayons contenant NaN ou Inf, et du mode de retour triangle 0 dans l’émulation des intersections BVH. Cela complète le chantier de fidélité du ray‑tracing en alignant le comportement du recompileur sur les spécifications RDNA2, après les précédentes corrections de masques, de signatures et de DXIL. Désormais les rayons qui frôlent les bords de boîte sont correctement détectés, les rayons corrompus sont traités comme des misses propres, et le descriptor supporte le mode 0 (même si XCL continue d’utiliser le mode 1)."
+  },
+  {
+   "sha": "d2ec83de146a41c3e5a6b6aab3829f7f9395f01f",
+   "date": "2026-11-29",
+   "title": "D3D12.X: base pipelines keep their own copy of their shaders, shared by content",
+   "summary": "Le commit introduit la rétention des shaders au sein des pipelines de base : chaque pipeline conserve une copie de ses blobs de bytecode, internée dans un pool partagé. Cette modification résout le problème où la dérivation d’un pipeline échouait après que le titre libérait ses buffers de shaders, poursuivant ainsi le chantier d’amélioration de la robustesse des pipelines D3D12.X. Désormais les pipelines dérivés restent valides même si le titre modifie ou libère ses shaders, et les shaders identiques sont dédupliés, ce qui réduit la consommation mémoire globale. Aucun nouveau blocage majeur n’est introduit, mais la gestion du pool de shaders devra être surveillée pour d’éventuelles fuites ou contention."
+  },
+  {
+   "sha": "063e5163306290539e18f1044672617929ec29cc",
+   "date": "2026-11-29",
+   "title": "Frame clock: a 24 Hz frame interval (41,667 µs) is a valid one",
+   "summary": "Le commit ajoute la prise en charge d’un intervalle de rafraîchissement de 24 Hz (41 667 µs ± 42) dans la fonction `interval_valid`. Cette modification s’insère dans la série d’ajustements du timing d’affichage, suivant les correctifs récents sur les root signatures et le pool de shaders, et débloque la possibilité pour les titres de demander 24 Hz sans recevoir E_INVALIDARG. Le reste du projet reste inchangé : les pipelines D3D12.X continuent de fonctionner de façon fiable, mais aucun test réel n’a encore vérifié le comportement sur un titre demandant réellement 24 Hz, et la compatibilité AMD n’est pas confirmée."
+  },
+  {
+   "sha": "0b6363eac0872dccea742e06629ef8f7c3e74a1c",
+   "date": "2026-11-29",
+   "title": "kernelx: title memory is not made uncached or write-combined on the PC",
+   "summary": ""
+  },
+  {
+   "sha": "7a649b0e7341c1daf1bcf2f3101e9518a8a8c16f",
+   "date": "2026-11-29",
+   "title": "D3D12.X: register x64 .pdata unwind info for stub and guard thunks",
+   "summary": "Le nouveau commit enregistre les informations d’unwind (.pdata) pour les thunks x64 générés par les stubs et les gardes, en utilisant la fonction utilitaire `alloc_code_with_unwind`. Cela corrige un problème d’unwinding SEH/C++ qui faisait que Windows les traitait comme fonctions feuilles, bloquant le dump de threads et les exceptions. Le changement s’insère dans la série d’améliorations du recompileur et du runtime, en suivant les précédents travaux sur la fiabilité du code généré. Désormais les appels via les stubs et les gardes peuvent être correctement déroulés lors d’une exception ; les tests d’unwind passent, mais l’impact sur les jeux réels reste à vérifier."
   }
  ]
 }

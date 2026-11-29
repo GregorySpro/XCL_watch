@@ -1,24 +1,6 @@
 {
- "state": "Après ce changement, le filtre anti‑spam dispose désormais d’une option `block_users` utilisable depuis l’interface `workflow_dispatch`, ce qui donne aux mainteneurs un contrôle immédiat sur le blocage d’utilisateurs spécifiques. Le recompileur continue de fonctionner comme avant (support de `v_mullit_f32`, `v_cvt_off_f32_i4`, arrondis SNORM 2‑bits, chargements D16, 4 tests géométriques verts). Le projet reste bloqué uniquement sur l’ajout du test à 24 Hz et sur la validation en conditions réelles du nouveau workflow de blocage manuel. La prochaine étape probable sera de vérifier le bon fonctionnement du `workflow_dispatch` en production et de poursuivre les tests de fréquence d’affichage.",
+ "state": "Après ce changement, la création de pipelines shaders évite les duplications de blobs stale, les tests `build_with_blob_tests` passent en mode « no GPU », et la suite globale reste à 2455 / 2455 tests réussis. Les problèmes précédents (verrou poisonné, spam CI) restent résolus, mais le projet demeure bloqué sur le test à 24 Hz et sur la validation du workflow `workflow_dispatch` en production. La prochaine étape probable reste la vérification du dispatch en conditions réelles, maintenant que la partie shaders est stabilisée.",
  "entries": [
-  {
-   "sha": "fdde2c1734c9d74e161d7cdfafeecdd4f3944c48",
-   "date": "2026-11-29",
-   "title": "xcl run: the end of a run ends the process past XCL's own exit hook",
-   "summary": ""
-  },
-  {
-   "sha": "d8bd9a38204667f3ca7dd9eeffcc2f1c937b07b0",
-   "date": "2026-11-29",
-   "title": "DirectStorage: reuse small sequential file input buffers",
-   "summary": "Le nouveau commit introduit un cache local de 64 KiB pour les buffers d’entrée de fichiers séquentiels dans le worker DirectStorage, réutilisant ces octets entre requêtes au lieu d’allouer et de zéro chaque fois. Cette amélioration s’inscrit dans la série de correctifs DirectStorage (gestion des priorités, AutoSubmitDisabled, etc.) en réduisant les allocations et le temps de copie pour les petites lectures. Désormais les lectures de 4 à 48 KiB sont exécutées avec beaucoup moins d’allocations, ce qui diminue la latence mesurée (≈ 65 ms vs 91 ms). Les autres parties du projet restent inchangées, et les tests unitaires continuent de passer."
-  },
-  {
-   "sha": "94134c73797dfa9d73cd24f013305e44eb6dca01",
-   "date": "2026-11-29",
-   "title": "D3D12.X: the same root signature set again keeps the root arguments",
-   "summary": "Le nouveau commit corrige la gestion des root signatures en conservant les arguments déjà liés lorsqu’une même signature est ré‑appliquée, conformément au comportement D3D12. Cette modification s’insère dans la série de correctifs autour des root signatures (nettoyage des flags, support des VGPR, etc.) et élimine un bug où les arguments étaient remis à zéro à chaque appel. Désormais, les appels redondants à SetComputeRootSignature ou SetGraphicsRootSignature ne réinitialisent plus les bindings, ce qui permet aux titres de ré‑utiliser des paramètres sans les re‑définir ; les réinitialisations restent correctes lors d’un changement de signature, d’un Reset ou d’un ClearState."
-  },
   {
    "sha": "805f9100e9995242cffa42c6467a61c5edf42645",
    "date": "2026-11-29",
@@ -240,6 +222,24 @@
    "date": "2026-11-29",
    "title": "CI: add block_users workflow_dispatch input to issue spam filter",
    "summary": "Le commit ajoute un paramètre `block_users` au workflow `issue-spam-filter.yml` et à `filter_issue_spam.py`, permettant aux mainteneurs de bloquer directement des comptes GitHub identifiés comme spammeurs via un appel `workflow_dispatch`. Cette évolution poursuit la série de renforcements anti‑spam (org‑block high‑confidence) en offrant un moyen manuel et ponctuel de bloquer des utilisateurs même après la suppression de leurs issues. Le reste du projet reste inchangé : le recompileur continue de supporter les instructions et formats déjà implémentés, et les tests de géométrie restent verts. Aucun nouveau blocage n’est introduit côté compilation, mais la fonctionnalité de blocage manuel reste à tester en conditions réelles."
+  },
+  {
+   "sha": "cef7a549dd242d300f87dbcd0ed991975354dba1",
+   "date": "2026-11-29",
+   "title": "Tests: a title-queue upload waits for at least the mappings made before it",
+   "summary": "Le changement ajuste le test `gpu_a_title_queue_upload_waits_for_the_page_mappings_before_it` pour qu’il vérifie que l’upload attend **au moins** la valeur de mapping créée juste avant, et pas exactement cette valeur. Il ajoute une fonction de test `mapping_value_for_test` pour lire la valeur courante du compteur de mappings du dispositif. Cette modification corrige les échecs intermittents du workflow Windows sans GPU, en rendant le test plus robuste face aux mappings parallèles. Le projet conserve les mêmes capacités qu’avant : le recompileur fonctionne, le filtre anti‑spam reste actif, mais les tests de titre‑queue sont désormais stables."
+  },
+  {
+   "sha": "53896108aa7f7daa49c0fb83daeab64cde7d2c6e",
+   "date": "2026-11-29",
+   "title": "Tests: serialise the pipeline tests that store into the library builder",
+   "summary": "Le commit sérialise les tests qui utilisent le builder de bibliothèque de pipelines en verrouillant explicitement le mutex BUILD_TEST, même lorsqu’il est empoisonné. Cela corrige les échecs aléatoires du CI où plusieurs tests écrivaient simultanément dans le même builder, provoquant des comptages erronés et des verrous poisonnés. Le changement s’insère dans la série de correctifs récents qui stabilisent les tests et renforcent le pipeline CI, sans toucher au code de production. Désormais les tests de pipeline library sont isolés, mais les problèmes liés à la fréquence d’affichage restent inchangés."
+  },
+  {
+   "sha": "81bfbf0dc37c84ae56cfa1c45f246d07d41c885c",
+   "date": "2026-11-29",
+   "title": "Shaders: a stale-blob probe the driver takes is not created a second time",
+   "summary": "Le commit déplace la logique de décision « create‑with‑blob » hors de `Pipelines::make_one` vers une fonction `build_with_blob`, évitant ainsi la recréation d’un pipeline lorsqu’un blob stale a déjà été sondé par le driver. Cette modification s’inscrit dans la série de correctifs récents qui stabilisent la gestion des pipelines et des shaders (sérialisation des tests, correctifs du recompileur). Désormais un pipeline probé avec succès n’est plus recréé une seconde fois, ce qui corrige les échecs des tests « over‑cap » liés aux blobs. Le reste du comportement (capping, suppression des blobs refusés) reste inchangé, et les tests existants continuent de s’exécuter sans nouvelles régressions."
   }
  ]
 }

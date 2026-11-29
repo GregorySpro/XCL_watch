@@ -1,36 +1,6 @@
 {
- "state": "Après l’intégration, les pipelines D3D12.X restent stables, le pool de shaders fonctionne et les tests unitaires continuent de passer (2605 pass, 4 échecs liés aux fuzz DXIL). Le nouveau mécanisme d’historique post‑present ajoute une option `XCL_PREPARE_HISTORY_PRESENT=tail` et limite le nombre de workers à deux pour les pièces indirectes, évitant les sur‑charges de thread. Le projet conserve les réductions de préchargement déjà obtenues (≈ 64 % de pipelines construits au démarrage) et n’introduit pas de régression visible. Les incertitudes restantes (validation du 24 Hz, support AMD, unwinding complexe) demeurent, la prochaine étape probable étant d’ajouter un titre de test à 24 Hz et d’étendre les vérifications d’intégration avec les thunks.",
+ "state": "Après ce changement, le pipeline D3D12.X continue de fonctionner correctement, le pool de shaders reste opérationnel et les tests unitaires affichent toujours 2605 passes et 4 échecs liés aux fuzz DXIL. Le présentateur est stable, les fuites COM sont éliminées et le reporting mémoire reste précis. La nouvelle logique de contournement du pool de copies réduit la latence des soumissions parallèles, mais les incertitudes précédentes (validation du 24 Hz, support AMD, unwinding complexe) demeurent, et la prochaine étape probable reste l’ajout d’un test à 24 Hz et l’extension des vérifications d’intégration avec les thunks.",
  "entries": [
-  {
-   "sha": "75ae2dffd09b38a9f2af08e0a4742059bb388238",
-   "date": "2026-11-28",
-   "title": "Scripts: refresh testing-feed every 5 minutes and on PR/check events",
-   "summary": "Le nouveau commit accélère la mise à jour du flux de test en le rafraîchissant toutes les 5 minutes au lieu de 15, et en le déclenchant également sur les changements d’état des PR, les commentaires de merge‑check, la fin des workflows CI/PR‑checks et les pushes sur main. Cette modification poursuit le chantier d’amélioration de l’auto‑triage et du feed public amorcé par les ajouts de scripts et de documentation, en résolvant le blocage potentiel de latence du rafraîchissement. Elle rend le feed plus réactif et garantit qu’aucune mise à jour n’est annulée en cours d’exécution, mais n’introduit pas de nouvelles fonctionnalités fonctionnelles au niveau du moteur XCL."
-  },
-  {
-   "sha": "cd08930ee287862e0005bd10a3b57ec118fa05a8",
-   "date": "2026-11-28",
-   "title": "Scripts: avoid dropping PRs when GitHub transiently reports mergeable=UNKNOWN",
-   "summary": "Le commit ajuste le script de génération du flux de tests pour ne plus éliminer les PR dès que GitHub renvoie mergeable=\"UNKNOWN\" après un push sur main. Il ajoute la requête du champ mergeable dans le batch GraphQL et ne filtre les PR que lorsqu’elles sont explicitement CONFLICTING, reportant les vérifications ultérieures à une seconde étape. Cette modification poursuit le chantier d’amélioration de la fiabilité du testing‑feed, corrigeant un blocage où des PR valides disparaissaient temporairement du queue.json. Désormais les PR restent visibles dans le flux même pendant la recomputation de la mergeabilité, même si le risque de conflits n’est pas encore résolu."
-  },
-  {
-   "sha": "898abecd5d43fce785f5a9762ae5b912ac76f1fc",
-   "date": "2026-11-28",
-   "title": "xcl run: thread dumps unwind a copy of each stopped thread's stack",
-   "summary": "Le nouveau commit modifie la fonction de dump des threads pour copier la pile d’un thread arrêté avant de la parcourir, puis effectue le dé‑unwinding sur cette copie. Cette correction résout le crash précédemment observé lorsqu’un dump lisait une pile libérée ou modifiée (issue #106). Le reste du pipeline – publication du fichier queue.json, auto‑triage et tests – reste inchangé, mais les dumps sont maintenant fiables même si les threads reprennent ou se terminent rapidement."
-  },
-  {
-   "sha": "3ee128191831585608dab0b1823df07f2a531179",
-   "date": "2026-11-28",
-   "title": "Scripts: add optional cached Claude Haiku 5.5 triage to testing-feed",
-   "summary": "Le nouveau commit ajoute un triage optionnel des PR via le modèle Claude Haiku 5.5, en le cachant par (pr_number, head_sha) dans llm‑cache.json et en limitant à 20 appels par exécution. Cette évolution poursuit le chantier d’automatisation du flux de tests en enrichissant les items de la file avec des suggestions d’IA, tout en conservant le comportement déterministe lorsqu’aucune clé API n’est fournie. Le script de génération du feed a été modifié pour charger, mettre à jour et pousser le cache LLM, et les tests unitaires assurent la validation du JSON produit. Ainsi, le système peut désormais proposer automatiquement des cibles GPU, niveaux de test et indicateurs, mais la fonctionnalité reste inactive tant que la clé ANTHROPIC_API_KEY n’est pas configurée."
-  },
-  {
-   "sha": "de672a2de23d2c15a7c6a937f0aa704e686c7c9f",
-   "date": "2026-11-28",
-   "title": "Scripts: add optional cached Claude Haiku 5.5 triage to testing-feed",
-   "summary": "Le nouveau commit ajoute un triage optionnel des PR via le modèle Claude Haiku 5.5, en le cachant dans llm‑cache.json et en limitant à 20 appels par exécution. Cette évolution poursuit le chantier d’enrichissement du flux de test‑feed amorcé par les ajouts de scripts d’auto‑triage, en introduisant une IA tout en conservant le comportement précédent lorsqu’aucune clé n’est disponible. Le pipeline continue de publier queue.json comme avant, mais il peut désormais pousser aussi llm‑cache.json si le triage IA produit de nouvelles données. Aucun impact sur le code de l’émulateur n’est introduit, les 263 tests restent verts, mais l’efficacité du triage IA reste à mesurer une fois la clé Anthropic activée."
-  },
   {
    "sha": "103737442e3852c061ce94c2cda7102f11d8f9f2",
    "date": "2026-11-28",
@@ -240,6 +210,36 @@
    "date": "2026-11-29",
    "title": "Shaders: prepare post-present pipeline history",
    "summary": "Le nouveau commit introduit la prise en charge d’un historique « post‑present » pour les pipelines shaders, permettant de préparer les variantes compute demandées après le dernier présent d’une exécution enregistrée. Cette évolution poursuit le chantier de préparation de l’historique (voir les précédents travaux sur la priorisation des préchargements et la sélection de pipelines) et corrige le blocage où les pipelines post‑present restaient sur le chemin de lancement. Désormais il est possible de préparer jusqu’à 4 096 pipelines demandés après le dernier présent, avec un plafonnement à deux workers pour les pièces indirectes, ce qui améliore le temps de préparation sans toutefois garantir un gain de performance global."
+  },
+  {
+   "sha": "a26b5d7bcee09aabc468b96b3a2907530a649b12",
+   "date": "2026-11-29",
+   "title": "Recompiler: LDS ds_sub_u32 hides its negation from the driver (RTX 50 refuses it)",
+   "summary": "Le changement modifie l’émission des opérations LDS `sub_u32`/`sub` afin de masquer la négation derrière un bit‑opération de vague (`WaveActiveBitOr(0)`), contournant ainsi le refus des drivers NVIDIA Blackwell (E_OUTOFMEMORY). Cette correction poursuit le chantier de fiabilité du recompileur, qui avait déjà traité des problèmes de saturation, d’unwinding et de préchargement de pipelines. Désormais les programmes compute utilisant ces instructions peuvent être créés sur les RTX 50 ; les tests unitaires associés passent, mais les autres parties du pipeline restent inchangées."
+  },
+  {
+   "sha": "384329143516800fed78c1e4b4c195fabaefe53c",
+   "date": "2026-11-29",
+   "title": "D3D12.X: harden PresentX compositor and single-plane sub-rect scaling",
+   "summary": "Le commit renforce le compositeur PresentX en libérant correctement la racine de signature COM et en ajoutant de nombreuses validations d’entrée (dimensions, format, plan non‑vide) avant de créer les PSO. Il limite aussi le nombre de plans enregistrés et gère le sous‑rectange dynamique d’un seul plan, tout en corrigeant un test unit . Cette évolution poursuit le chantier de fiabilité du présentateur amorcé par les précédents correctifs (leak de pipeline, validation du timing, unwind, etc.) et permet désormais de tomber proprement sur le chemin de copie simple lorsqu’une configuration n’est pas supportée, réduisant les fuites et les plantages liés aux présentations multi‑plan."
+  },
+  {
+   "sha": "c59c9cf11f50006ad6a7d0d0965016e0dfb4ffab",
+   "date": "2026-11-29",
+   "title": "D3D12.X: fix null device allocation info null-deref, overflow, and RowPitch truncation",
+   "summary": ""
+  },
+  {
+   "sha": "961a5f1a4a23e58071081d93cf50a8c1b874d116",
+   "date": "2026-11-29",
+   "title": "D3D12.X: report UMA DXGI backing and D3D12 heap commit without allocating UMA",
+   "summary": "Le nouveau commit introduit une fonction `uma::existing()` qui permet de lire la fenêtre UMA déjà initialisée sans en créer une nouvelle, et il enrichit le rapport mémoire en séparant les octets consommés par les tas D3D12 des fenêtres UMA comptées par DXGI. Cette modification poursuit le chantier de précision du suivi mémoire amorcé par les correctifs de reporting et de gestion des pools de shaders, en évitant le double‑compte des ressources UMA. Désormais le snapshot mémoire ne déclenche plus d’allocation UMA et le rapport indique clairement la part des tas D3D12 et des fenêtres UMA, ce qui était auparavant ambigu."
+  },
+  {
+   "sha": "e5786baa534285ecd8aa2f219a46fc7417a05e62",
+   "date": "2026-11-29",
+   "title": "D3D12.X: let independent submits bypass a busy copy pool",
+   "summary": "Le commit autorise les soumissions indépendantes à contourner le pool de copies partagé lorsqu’il est occupé, en essayant de verrouiller un mutex global et, en cas de blocage, en exécutant directement le travail sur le thread appelant. Cette amélioration poursuit le chantier de réduction de la contention du worker‑pool introduit récemment, en débloquant les soumissions parallèles de textures et de détilement. Le test montre que les appels indépendants ne sont plus retardés, ce qui renforce la fluidité du pipeline sans modifier le comportement déjà stabilisé du reste du système. Aucun nouveau problème apparent n’est signalé, la compatibilité avec les cartes GTX 1650 reste intacte."
   }
  ]
 }

@@ -1,18 +1,6 @@
 {
- "state": "Après l’ajout du nettoyage des flags Xbox et du support `FORCE_MEMORY_BASED_ABI`, le projet compile toujours, les tests unitaires restent verts (2592 passes, 4 échecs persistants) et le pipeline DXIL fonctionne comme avant. Le nouveau mécanisme de sanitisation des blobs de signature racine empêche les échecs de `CreateRootSignature` sur PC, et le layout des signatures reflète correctement le spill complet lorsqu’il est requis. Il reste à valider en CI la stabilité du pool de textures sous charge et à vérifier que les états des textures recyclées restent corrects, ainsi qu’à surveiller les quatre tests encore échoués qui pourraient être liés à d’autres parties du système. La prochaine étape probable sera d’étendre les tests de compatibilité root‑signature sous différentes configurations GPU et d’ajuster les seuils du pool si nécessaire.",
+ "state": "Après ce changement, le système de triage continue de compiler et les tests unitaires restent verts. Le pipeline de sélection des PR est plus réactif, les nouvelles PR vertes sont incluses immédiatement dans le feed, et le tri par priorité (goal → disagree → nouveauté) est mis à jour. Aucun impact direct n’est observé sur le reste du projet XCL : le recyclage des textures, le pipeline DXIL et les flags Xbox restent fonctionnels. Il reste à vérifier en CI que la suppression du filtre `status:success` n’introduit pas de faux positifs dans la sélection des PR, et la prochaine étape probable sera de monitorer la stabilité du nouveau flux sous charge.",
  "entries": [
-  {
-   "sha": "bba710e299e936089030f4640a121b0b0329b378",
-   "date": "2026-11-28",
-   "title": "Recompiler: preserve MSAA load block boundary",
-   "summary": "Le commit empêche l’optimiseur de CFG de fusionner le bloc contenant les chargements MSAA avec le bloc précédent, en marquant ce bloc comme frontière obligatoire. Cette modification poursuit le chantier de stabilité du traducteur Direct‑DXIL initié par les correctifs de charge MSAA, en corrigeant une régression qui faisait retomber le crash AMD. Désormais les charges MSAA restent séparées de GetDimensions, évitant le plantage ; les autres optimisations de fusion de blocs restent actives."
-  },
-  {
-   "sha": "309c3ec5a25ea231ddbe01f76748ab8ed3d9d953",
-   "date": "2026-11-28",
-   "title": "Recompiler: preserve MSAA load block boundary",
-   "summary": "Le commit marque explicitement le bloc contenant les chargements MSAA comme « boundary », empêchant l’optimiseur de CFG de le fusionner avec son prédécesseur. Cette modification poursuit le chantier de stabilité du traducteur Direct‑DXIL initié par les correctifs de charge MSAA, en garantissant que la requête de nombre d’échantillons reste séparée des `TextureLoad`. Ainsi, le problème de crash AMD lié à l’ordre GetDimensions / TextureLoad est résolu, mais l’impact sur les tests retail et les GPU AMD/Intel reste à vérifier."
-  },
   {
    "sha": "bb9a6b4bfc7632b09f3a633e983c86cd72b0fa8f",
    "date": "2026-11-28",
@@ -240,6 +228,18 @@
    "date": "2026-11-29",
    "title": "D3D12.X: strip Xbox root signature flags for PC and honor FORCE_MEMORY_BASED_ABI",
    "summary": "Le nouveau commit nettoie les flags de signature racine propres à la Xbox lorsqu’ils sont passés à l’API PC `CreateRootSignature`, et implémente la prise en charge du flag `FORCE_MEMORY_BASED_ABI` qui force le spill de tous les paramètres racine en mémoire. Cette modification s’inscrit dans la continuité du chantier de compatibilité D3D12.X, en résolvant un blocage où les signatures contenant ces bits étaient rejetées par le driver PC, ce qui cassait les créations de command signatures et les dessins. Désormais les blobs sont « sanitisés » avant l’appel PC et, si le flag est présent, le layout force le spill complet, élargissant la prise en charge des signatures Xbox sur Windows. Le reste du pipeline (recyclage de textures, DXIL direct, scripts CI) reste inchangé."
+  },
+  {
+   "sha": "929854811bab1be19a7182bcb553f7241ad18b46",
+   "date": "2026-11-29",
+   "title": "Recompiler: PS sample index and fixed-point position VGPRs get values",
+   "summary": "Le changement ajoute la prise en charge des VGPRs système pour l’indice d’échantillon (SV_SampleIndex) et les coordonnées entières du pixel (POS_FIXED_PT) dans les shaders pixel. Il complète le chantier de nettoyage des flags root‑signature et de gestion des ABI en permettant aux PS qui utilisent ces valeurs de fonctionner correctement, notamment pour le shading par échantillon en MSAA. Désormais les shaders qui déclarent SV_SampleIndex sont exécutés per‑sample et les coordonnées fixes sont disponibles, alors que les PS qui ne les utilisent pas conservent le comportement antérieur. Aucun impact négatif n’est indiqué, mais la stabilité sous charge reste à vérifier."
+  },
+  {
+   "sha": "fa204595a488c60c6c5f905244f0172072c9c2a9",
+   "date": "2026-11-29",
+   "title": "Scripts: drop lagging status:success search filter so new green PRs appear immediately",
+   "summary": "Le commit retire le filtre de recherche GitHub `status:success` du script de construction du flux de PR, afin que les nouvelles PR apparaissent immédiatement en filtrant directement sur les CheckRuns en temps réel. Cette modification poursuit le chantier d’amélioration du triage automatisé entamé par les ajouts de cache et de robustesse LLM, en éliminant un goulot d’attente lié à l’indexation tardive de GitHub. Désormais les PR fraîchement ouvertes et vertes sont prises en compte sans délai, mais la logique de mergeabilité reste différée à l’étape B, donc la validation finale n’est pas encore affectée."
   }
  ]
 }

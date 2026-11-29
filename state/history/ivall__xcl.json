@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le pipeline D3D12.X continue de fonctionner avec les twins depth‑stencil et le GPU‑awake AMD, les créations de stand‑in sont sûres en multithread et les COM sont plus robustes. Les nouvelles vérifications de `image_gather4h` empêchent la génération de DXIL invalide pour ces instructions, améliorant la fiabilité du recompiler sans introduire de régression visible (les tests passent tous). Les quatre tests DXIL restent en échec pour d’autres raisons, et la pré‑compilation des shaders AMD ainsi que les artefacts graphiques restent à implémenter ; la prochaine étape probable reste l’automatisation de la préparation des shaders et la validation des tests DXIL restants.",
+ "state": "Après cette optimisation, le pipeline D3D12.X continue de fonctionner avec les twins depth‑stencil et le GPU‑awake AMD, les créations de stand‑in restent sûres en multithread et les COM sont plus robustes. Le recompiler gagne en rapidité pour la signature du DXIL direct, réduisant nettement le temps CPU sans introduire de régression visible. Les quatre tests DXIL restent en échec pour d’autres raisons, et la pré‑compilation des shaders AMD ainsi que les artefacts graphiques restent à implémenter. La prochaine étape probable reste l’automatisation de la préparation des shaders et la résolution des tests DXIL restants.",
  "entries": [
-  {
-   "sha": "3b6a91ed096d6d6e0fee52cfb86dc0a7d7c8c1b0",
-   "date": "2026-11-29",
-   "title": "Recompiler: translate v_mullit_f32 and v_cvt_off_f32_i4 as RDNA2 runs them",
-   "summary": "Le nouveau commit ajoute la traduction exacte des instructions `v_mullit_f32` et `v_cvt_off_f32_i4` du matériel RDNA2 dans les deux backends du recompileur (HLSL + DXC et Direct DXIL). Cette évolution poursuit la série de correctifs qui implémente les comportements spécifiques du GPU, comme le support récent de `ds_permute_b32`. Elle permet désormais de reproduire fidèlement les cas spéciaux de multiplication et de conversion d’offset, tout en conservant les précédents correctifs (arrondi SNORM 2‑bits, charges D16, préservation du zéro f16). Les tests GPU couvrent l’ensemble des combinaisons mesurées et passent, mais il reste incertain si des cas extrêmes (ex. dénormalisés, NaN avec payloads différents) seront correctement gérés."
-  },
   {
    "sha": "468190c23ff1ea19b9c606b3296d3c59bb77fda3",
    "date": "2026-11-29",
@@ -240,6 +234,12 @@
    "date": "2026-11-29",
    "title": "Direct DXIL: reject image_gather4h/8h instead of translating as 2x2 Gather",
    "summary": "Le commit ajoute une détection explicite des instructions `IMAGE_GATHER4H`, `IMAGE_GATHER4H_PCK` et `IMAGE_GATHER8H_PCK` dans le traducteur Direct DXIL et les rejette avec l’erreur `image_gather4h` au lieu de les traduire à tort en un `textureGather` 2×2. Cette correction poursuit la série de durcissements du recompiler (déduplication des stand‑in, renforcement des COM, optimisation des shaders) en alignant le comportement Direct DXIL avec la logique déjà appliquée dans le recompiler HLSL (PR #437). Désormais ces instructions sont correctement signalées comme non supportées, ce qui évite des compilations silencieuses erronées, mais le reste du pipeline (twins depth‑stencil, multithread safe stand‑in, limites RAM, etc.) reste inchangé."
+  },
+  {
+   "sha": "53e85fb124eae624641e9884517e4f3c4a7d8794",
+   "date": "2026-11-29",
+   "title": "Recompiler: avoid repeated sine calls when signing direct DXIL",
+   "summary": "Le nouveau commit optimise le calcul du digest MD5 utilisé lors de la signature du DXIL direct en évitant les appels répétés à la fonction sinus. En remplaçant le calcul dynamique par les constantes RFC 1321, le temps de signature passe de 3,36 ms à 0,68 ms sur les shaders de chargement du monde, ce qui poursuit la série d’améliorations de performances du recompiler. Le changement débloque ainsi un goulot de latence important lors du chargement, mais ne touche pas les problèmes restants des tests DXIL qui restent en échec."
   }
  ]
 }

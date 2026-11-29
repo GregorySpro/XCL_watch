@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le projet continue de réussir les smoke tests, les tests unitaires et les pipelines sous Windows 11, avec le cache canonisé et les identités de cache stables. Le support du nouveau titre retail est maintenant documenté : le rendu 3D est possible (≈5 fps) après pré‑compilation des shaders, mais le jeu reste instable et présente des artefacts, surtout sur les GPU non‑NVIDIA. Les blocages précédents (test à 24 Hz, workflow_dispatch, couverture AMD/wave64/AOT) sont toujours en cours, et la prochaine étape logique sera de stabiliser le rendu du jeu (réduction des artefacts) et d’automatiser la pré‑compilation des shaders pour les configurations AMD.",
+ "state": "Après ce changement, le projet continue de réussir les smoke tests, les tests unitaires et les pipelines sous Windows 11, avec le cache canonisé et les identités de cache stables. Le nouveau titre retail charge toujours son monde 3D (≈5 fps) mais présente encore des artefacts graphiques, surtout sur les GPU non‑NVIDIA, et les shaders doivent toujours être pré‑compilés manuellement pour les configurations NVIDIA. Les blocages précédents (test à 24 Hz, workflow_dispatch, couverture AMD/wave64/AOT) restent en cours, et la prochaine étape probable reste la réduction des artefacts et l’automatisation de la pré‑compilation des shaders pour AMD.",
  "entries": [
-  {
-   "sha": "0b6363eac0872dccea742e06629ef8f7c3e74a1c",
-   "date": "2026-11-29",
-   "title": "kernelx: title memory is not made uncached or write-combined on the PC",
-   "summary": ""
-  },
   {
    "sha": "7a649b0e7341c1daf1bcf2f3101e9518a8a8c16f",
    "date": "2026-11-29",
@@ -240,6 +234,12 @@
    "date": "2026-11-29",
    "title": "README: update the newer retail game's status, what works and limits",
    "summary": "Le commit met à jour le tableau d’état du jeu le plus récent testé. Il indique que le monde 3D se charge et s’affiche (avec des artefacts) à environ 5 fps sur RTX 5090, mais que les shaders doivent être pré‑compilés et que les GPU AMD requièrent la branche amd‑dev. Cette modification poursuit la série d’évaluations de compatibilité des jeux, remplaçant l’estimation vague de 60 % par une description plus précise et en soulignant les nouvelles exigences. Elle montre que le projet peut désormais afficher le monde 3D d’un titre retail, mais reste bloqué par les artefacts graphiques et la nécessité de pré‑compilation."
+  },
+  {
+   "sha": "b94adbe4817fa8ca4035e10d7bc7f6d37365f610",
+   "date": "2026-11-29",
+   "title": "Update README.md",
+   "summary": "Le commit ne fait qu’une petite modification du tableau du README : il retire la mention de la pré‑compilation des shaders et précise que les artefacts graphiques sont « some » plutôt que « with graphical artifacts ». Cette retouche poursuit la mise à jour de la documentation du dernier titre retail, en simplifiant la description après les récents travaux d’optimisation du cache et de stabilisation du rendu. Elle ne change rien au code ; le projet reste dans le même état fonctionnel, avec le même niveau de performance (~5 fps) et les mêmes limitations sur AMD."
   }
  ]
 }

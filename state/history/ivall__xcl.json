@@ -1,66 +1,6 @@
 {
- "state": "Après ce changement, le pipeline D3D12.X continue de fonctionner correctement, le pool de shaders reste opérationnel et les tests unitaires affichent toujours 2605 passes et 4 échecs liés aux fuzz DXIL. Le présentateur est stable, les fuites COM sont éliminées et le reporting mémoire reste précis. La nouvelle logique de contournement du pool de copies réduit la latence des soumissions parallèles, mais les incertitudes précédentes (validation du 24 Hz, support AMD, unwinding complexe) demeurent, et la prochaine étape probable reste l’ajout d’un test à 24 Hz et l’extension des vérifications d’intégration avec les thunks.",
+ "state": "Après ce changement, le recompileur supporte correctement `v_mullit_f32` et `v_cvt_off_f32_i4`, avec les tests GPU qui valident 2 656 lignes d’entrée sur deux cartes (NVIDIA RTX 5070 Ti et AMD RDNA2 iGPU). Les précédents correctifs (arrondi SNORM 2‑bits, charges D16, zéro f16) restent actifs et les tests unitaires globaux sont toujours à 2 605 passes / 4 échecs liés aux fuzz DXIL. Les blocages majeurs (validation 24 Hz, support AMD complet, unwinding complexe) persistent, et la prochaine étape probable reste d’ajouter le test à 24 Hz et d’étendre les vérifications d’intégration avec les thunks, tout en surveillant les scénarios où `ds_permute_b32` ou les nouvelles instructions doivent être refusés (ex. demi‑waves 64‑lane).",
  "entries": [
-  {
-   "sha": "103737442e3852c061ce94c2cda7102f11d8f9f2",
-   "date": "2026-11-28",
-   "title": "Scripts: log Anthropic HTTP error body and fail-fast after 2 consecutive LLM errors",
-   "summary": "Le commit ajoute la journalisation du corps d’erreur HTTP d’Anthropic et introduit un compteur d’erreurs consécutives qui stoppe les appels LLM après deux échecs d’affilée. Cette modification vient compléter le précédent ajout du cache LLM en renforçant la robustesse du triage Claude Haiku, évitant ainsi des boucles d’appels inutiles en cas de problème de service. Désormais le workflow testing‑feed arrêtera rapidement les appels LLM lorsqu’il rencontre des erreurs récurrentes, tout en continuant à publier queue.json et à mettre à jour llm‑cache.json lorsqu’il n’y a pas d’erreurs. Le reste du comportement reste identique : le cache n’est mis à jour que si le résultat diffère, et les pushes inutiles sont toujours évités."
-  },
-  {
-   "sha": "5f0bfdbc12bff67924e5e1d39efa05ffa9c51ba5",
-   "date": "2026-11-28",
-   "title": "Scripts: omit deprecated temperature parameter for claude-haiku-5-5",
-   "summary": "Le commit retire le paramètre `temperature` fixé à 0 du payload envoyé à Claude Haiku 5.5. Cette modification poursuit le chantier d’ajustement du triage LLM initié par l’ajout du cache et du fail‑fast, en nettoyant un paramètre désormais obsolète. Elle ne change pas la logique de cache ni le mécanisme d’arrêt après deux erreurs, mais simplifie l’appel API. Ainsi, les appels restent fonctionnels et le code est plus conforme à la spécification actuelle de l’API Anthropic."
-  },
-  {
-   "sha": "535a5ea3e73a626799c87c4ed9b9eff783b78862",
-   "date": "2026-11-28",
-   "title": "Scripts: increase Haiku triage max_tokens to 1024 and log parse misses",
-   "summary": "Le commit augmente la limite de tokens de la requête Claude Haiku 5.5 de 350 à 1024, permettant des réponses plus longues lors du triage des PR. Il ajoute aussi un log lorsqu’une réponse ne peut pas être parsée, facilitant le diagnostic des « parse miss ». Cette évolution poursuit le chantier d’amélioration du triage LLM amorcé par le cache, le fail‑fast et la suppression du paramètre temperature, en renforçant la capacité et la visibilité du processus. Elle ne modifie pas la logique de cache ni le mécanisme de fail‑fast, mais offre désormais plus d’informations en cas d’échec de parsing."
-  },
-  {
-   "sha": "227d2cb388f103268dac7635ea720eb3e5352d4e",
-   "date": "2026-11-28",
-   "title": "Scripts: set max_tokens=2048 for claude-haiku-5-5 thinking + JSON output",
-   "summary": "Le commit augmente la limite `max_tokens` de Claude Haiku 5.5 de 1024 à 2048 dans le script de triage, afin d’éviter la troncature du bloc « thinking » qui précédait la réponse JSON. Il relâche également le seuil d’erreurs consécutives avant le fail‑fast, le portant de 2 à 4, ce qui prolonge la tolérance aux pannes temporaires. Cette modification poursuit le chantier d’amélioration du triage LLM amorcé par l’augmentation précédente à 1024 tokens et la journalisation des erreurs, et elle rend possible le traitement de PR avec des diff plus longs sans perdre la partie analytique. Aucun nouveau blocage n’est introduit, mais l’impact sur le budget d’appels reste à mesurer."
-  },
-  {
-   "sha": "851bf7f90237d6f1e50ea8a6ef30d7294acc5db6",
-   "date": "2026-11-28",
-   "title": "XCL_NETWORK=0: the system's WSASendMsg refuses too",
-   "summary": "Le changement ajoute le hook de WSASendMsg dans le système de détournement réseau, en le traitant comme sendto et WSASendTo : aucune adresse ou une boucle locale passe à l’implémentation originale, sinon l’appel échoue avec WSAENETUNREACH. Cela poursuit le chantier d’« XCL_NETWORK=0 » qui visait déjà à bloquer les envois UDP non‑loopback, en comblant la dernière faille où WSASendMsg contournait la restriction. Désormais tous les trois appels d’envoi de datagrammes sont refusés, sauf pour le loopback qui continue de fonctionner, ce qui élimine le comportement incohérent observé précédemment."
-  },
-  {
-   "sha": "56dccf7b4b954c1b1f6ec8b44256a0b1ebaee49b",
-   "date": "2026-11-28",
-   "title": "Recompiler: route every shader stage through direct DXIL by default",
-   "summary": "Le nouveau commit fait de `XCL_DIRECT_DXIL=all` le comportement par défaut, de sorte que les shaders compute, vertex et pixel sont d’abord traduits directement en DXIL, avec un repli sur le chemin HLSL si le traducteur échoue. Cette modification poursuit le chantier de simplification du routage des shaders entamé précédemment, en remplaçant les commentaires « without XCL_DIRECT_DXIL » par la nouvelle logique `=0`. Désormais, sans variable d’environnement, la plupart des shaders passent par le traducteur direct, ce qui réduit le nombre de retours HLSL mais laisse encore la possibilité de forcer l’ancien comportement avec `XCL_DIRECT_DXIL=0`."
-  },
-  {
-   "sha": "cad0164a905180e5914091225ab67c9ecced447e",
-   "date": "2026-11-28",
-   "title": "DXIL: fix heap_structured_buffer, texture_load, and wave_all_equal feature flags",
-   "summary": "Le commit corrige les drapeaux de fonctionnalités associés à trois opérations DXIL : heap_structured_buffer, texture_load et wave_all_equal. En alignant les constructeurs d’opérations avec les règles du validateur DXC 1.9, il retire un flag superflu sur les buffers structurés, affine la condition d’activation du flag TypedUavLoadAdditionalFormats selon le nombre de composantes, et fait en sorte que wave_all_equal déclenche immédiatement les flags Int64Ops/Doubles. Cette mise à jour poursuit le chantier de conformité du traducteur DXIL initié précédemment et permet désormais de générer des shaders qui passent la validation DXC 1.9 sans erreurs de flags, ce qui était bloquant avant."
-  },
-  {
-   "sha": "7d96cad2af99dfef814f36b6101647b129d0bd6c",
-   "date": "2026-11-29",
-   "title": "D3D12.X: recycle released reserved sampled textures by description and state",
-   "summary": "Le nouveau commit introduit un mécanisme de recyclage des textures réservées libérées, en les stockant dans un pool limité par description et état uniforme. Il s’appuie sur les précédents travaux d’amélioration du pipeline DXIL et de la stabilité du système, en ajoutant le suivi du private data pour éviter les fuites et en intégrant le recyclage dans le processus de libération tardive. Désormais les placements de textures peuvent réutiliser des ressources déjà créées, ce qui réduit les appels coûteux à CreateReservedResource et GetResourceTiling ; les problèmes de fuite de données privées restent toutefois à surveiller."
-  },
-  {
-   "sha": "b10cc4c6766adc947c2054ada4a2af98be15108d",
-   "date": "2026-11-29",
-   "title": "D3D12.X: strip Xbox root signature flags for PC and honor FORCE_MEMORY_BASED_ABI",
-   "summary": "Le nouveau commit nettoie les flags de signature racine propres à la Xbox lorsqu’ils sont passés à l’API PC `CreateRootSignature`, et implémente la prise en charge du flag `FORCE_MEMORY_BASED_ABI` qui force le spill de tous les paramètres racine en mémoire. Cette modification s’inscrit dans la continuité du chantier de compatibilité D3D12.X, en résolvant un blocage où les signatures contenant ces bits étaient rejetées par le driver PC, ce qui cassait les créations de command signatures et les dessins. Désormais les blobs sont « sanitisés » avant l’appel PC et, si le flag est présent, le layout force le spill complet, élargissant la prise en charge des signatures Xbox sur Windows. Le reste du pipeline (recyclage de textures, DXIL direct, scripts CI) reste inchangé."
-  },
-  {
-   "sha": "929854811bab1be19a7182bcb553f7241ad18b46",
-   "date": "2026-11-29",
-   "title": "Recompiler: PS sample index and fixed-point position VGPRs get values",
-   "summary": "Le changement ajoute la prise en charge des VGPRs système pour l’indice d’échantillon (SV_SampleIndex) et les coordonnées entières du pixel (POS_FIXED_PT) dans les shaders pixel. Il complète le chantier de nettoyage des flags root‑signature et de gestion des ABI en permettant aux PS qui utilisent ces valeurs de fonctionner correctement, notamment pour le shading par échantillon en MSAA. Désormais les shaders qui déclarent SV_SampleIndex sont exécutés per‑sample et les coordonnées fixes sont disponibles, alors que les PS qui ne les utilisent pas conservent le comportement antérieur. Aucun impact négatif n’est indiqué, mais la stabilité sous charge reste à vérifier."
-  },
   {
    "sha": "fa204595a488c60c6c5f905244f0172072c9c2a9",
    "date": "2026-11-29",
@@ -240,6 +180,66 @@
    "date": "2026-11-29",
    "title": "D3D12.X: let independent submits bypass a busy copy pool",
    "summary": "Le commit autorise les soumissions indépendantes à contourner le pool de copies partagé lorsqu’il est occupé, en essayant de verrouiller un mutex global et, en cas de blocage, en exécutant directement le travail sur le thread appelant. Cette amélioration poursuit le chantier de réduction de la contention du worker‑pool introduit récemment, en débloquant les soumissions parallèles de textures et de détilement. Le test montre que les appels indépendants ne sont plus retardés, ce qui renforce la fluidité du pipeline sans modifier le comportement déjà stabilisé du reste du système. Aucun nouveau problème apparent n’est signalé, la compatibilité avec les cartes GTX 1650 reste intacte."
+  },
+  {
+   "sha": "2be6c01bb55f3a661be45f11da442313c04d52bd",
+   "date": "2026-11-29",
+   "title": "Direct DXIL: lower i64 min/max as compare/select",
+   "summary": "Le commit remplace les intrinsics DXIL `i64` min/max par des comparaisons + select, contournant un plantage du driver Radeon RX 6800M qui suspendait le device lors de la création de pipelines. Cette modification s’insère dans la série d’améliorations du recompileur et du support DXIL, poursuivant le chantier de fiabilité des opérations 64 bits. Elle permet désormais de créer des pipelines contenant ces opérations sans suspension, mais les autres incertitudes (validation 24 Hz, support AMD complet) restent inchangées. Aucun nouveau blocage n’est introduit, les tests unitaires couvrant ces ops passent."
+  },
+  {
+   "sha": "1c70f3f7d1c59a023901bbbab83fbbc6231c0607",
+   "date": "2026-11-29",
+   "title": "Recompiler: direct DXIL makes a pointer to storage again in each block",
+   "summary": "Le nouveau commit ajuste l’optimisation du recompileur DXIL en ne fusionnant les `getelementptr` identiques que à l’intérieur d’un même bloc, sauf lorsqu’ils pointent vers une constante globale. Cette modification corrige le plantage de vkd3d‑proton sous Linux où cinq programmes compute Direct‑DXIL généraient du SPIR‑V invalide à cause d’un pointeur hors du domaine de domination. Elle s’inscrit dans la série de correctifs du backend Direct‑DXIL (voir le contournement i64 min/max) et débloque la conversion correcte de ces programmes, tout en conservant les précédents gains de CSE au niveau du dominator tree."
+  },
+  {
+   "sha": "e872f23d5239857088c31bce1464f6cb41a56755",
+   "date": "2026-11-29",
+   "title": "DXIL: filter OOB triangles, gate no-store emits, and clamp LDS in lower_geom",
+   "summary": "Le commit corrige trois bugs du basculement DXIL ES+GS en filtrant les triangles hors limites, en bloquant les émissions sans stockage et en limitant les accès LDS. Ces correctifs s’insèrent dans la série d’améliorations du recompileur DXIL (voir les récents fixes de min/max i64 et de getelementptr) et débloquent la génération de géométrie correcte lorsqu’une vague dépasse 256 sommets ou utilise le mode split‑wave LDS. Désormais les pipelines géométriques ne produiront plus d’indices de triangle hors plage et ne liront plus de mémoire LDS invalide, mais les autres blocages (validation 24 Hz, support AMD étendu, unwinding complexe) restent inchangés."
+  },
+  {
+   "sha": "ca9baa63f5dd4c0075722a93c40d861475dc33d6",
+   "date": "2026-11-29",
+   "title": "Recompiler: honor MSG_GS_DONE emit and cut ops in Direct DXIL and HLSL",
+   "summary": ""
+  },
+  {
+   "sha": "f409867a1eae8cc109f567fa1c16e18f7b8d24b4",
+   "date": "2026-11-29",
+   "title": "Recompiler: D16 format loads of UNORM / SNORM data round once to nearest",
+   "summary": "Le nouveau commit corrige la façon dont les chargements de formats D16 UNORM et SNORM sont normalisés : au lieu de convertir deux fois via `f32tof16`, le code applique une division puis un arrondi unique « to‑nearest », reproduisant le comportement matériel RDNA2. Cette modification s’inscrit dans la série de correctifs du recompileur visant à aligner les conversions de formats sur le GPU et à éliminer les erreurs de précision constatées précédemment. Désormais les shaders qui lisent des buffers D16 produiront des valeurs plus précises, mais le correctif introduit une dépendance à l’utilisation du type Int64 dans les back‑ends, qui reste à éliminer dans une branche séparée."
+  },
+  {
+   "sha": "8da3a64fc63464e902914cc7532340b77daeeb53",
+   "date": "2026-11-29",
+   "title": "Recompiler: a 2-bit SNORM store component rounds a half away from zero",
+   "summary": "Le commit corrige l’arrondi des composantes SNORM de 2 bits lors d’un store, passant d’un arrondi « nearest even » à un arrondi « half away from zero », comme le fait le matériel RDNA2. Cette modification s’insère dans la série de correctifs du recompileur qui affine le comportement des formats de texture et de buffer, suivant les précédents ajustements de rounding pour D16 et les protections de pipelines. Désormais les valeurs ±0.5 sont correctement stockées en ±1 dans les formats 2_10_10_10_SNORM, ce qui améliore la fidélité des normales/tangentes packées. Le reste du pipeline reste inchangé ; les blocages précédents (validation 24 Hz, support AMD élargi, unwinding) ne sont pas affectés."
+  },
+  {
+   "sha": "848be4c4f68c08ada16d0388b1052a3282183dfc",
+   "date": "2026-11-29",
+   "title": "Direct DXIL: reject invalid stage exports and graphics LDS ops",
+   "summary": ""
+  },
+  {
+   "sha": "60abfb4c7e28033ec00ec8c95e2f33b8f0b0d19b",
+   "date": "2026-11-29",
+   "title": "Recompiler: preserve zero sign in HLSL f16 multiplies",
+   "summary": "Le commit ajoute une fonction `f16_mul_zero_sign` qui restaure le signe du zéro après un produit f16, et l’intègre dans les chemins d’émission `v_mul_f16` et `v_pk_mul_f16` du recompileur. Cette correction poursuit la série de correctifs du recompileur visant à reproduire fidèlement le comportement matériel RDNA2, notamment après les récents ajustements d’arrondi SNORM et de gestion des formats D16. Elle permet désormais de conserver le signe du zéro négatif sur les cartes Radeon RX 6800M, là où le fast‑math de DXC le perdait, tout en laissant les résultats non‑zéro inchangés."
+  },
+  {
+   "sha": "1904ec8d642a6f23cf19014e74d15a6dd8b18117",
+   "date": "2026-11-29",
+   "title": "Recompiler: translate ds_permute_b32 as RDNA2 runs it",
+   "summary": "Le nouveau commit ajoute la prise en charge de l’instruction `ds_permute_b32` dans le recompileur, en reproduisant exactement le comportement mesuré sur le matériel RDNA2 : chaque lane active envoie sa donnée vers la lane calculée dans son propre demi‑wave, le gagnant le plus élevé l’emporte, les lanes inactives reçoivent 0 et aucune LDS n’est utilisée. Cette implémentation s’insère dans la série de correctifs du recompileur qui affine les opérations de type DS (suite des ajustements de `ds_swizzle`, `ds_permute` et des arrondis de formats). Désormais les shaders qui utilisent `ds_permute_b32` fonctionnent en compute et en vertex/pixel 64‑lane lorsqu’ils ne sont pas limités aux demi‑waves, mais l’instruction reste refusée dans les VS/PS 64‑lane qui peuvent s’exécuter en 32‑lane."
+  },
+  {
+   "sha": "3b6a91ed096d6d6e0fee52cfb86dc0a7d7c8c1b0",
+   "date": "2026-11-29",
+   "title": "Recompiler: translate v_mullit_f32 and v_cvt_off_f32_i4 as RDNA2 runs them",
+   "summary": "Le nouveau commit ajoute la traduction exacte des instructions `v_mullit_f32` et `v_cvt_off_f32_i4` du matériel RDNA2 dans les deux backends du recompileur (HLSL + DXC et Direct DXIL). Cette évolution poursuit la série de correctifs qui implémente les comportements spécifiques du GPU, comme le support récent de `ds_permute_b32`. Elle permet désormais de reproduire fidèlement les cas spéciaux de multiplication et de conversion d’offset, tout en conservant les précédents correctifs (arrondi SNORM 2‑bits, charges D16, préservation du zéro f16). Les tests GPU couvrent l’ensemble des combinaisons mesurées et passent, mais il reste incertain si des cas extrêmes (ex. dénormalisés, NaN avec payloads différents) seront correctement gérés."
   }
  ]
 }

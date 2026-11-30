@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le VFS, le scanner et le recompiler continuent de fonctionner comme avant, avec le parsing des shaders toujours 8‑13 fois plus rapide. Les quatre tests DXIL restent défaillants et la pré‑compilation AMD n’est pas encore implémentée, mais les nouvelles protections BVH évitent les plantages en phase de rendu et les faux hits sur des rayons NaN. Les tests unitaires GPU (incluant les deux nouveaux tests) passent tous, confirmant la stabilité du module BVH. La prochaine étape probable reste la correction des tests DXIL et l’ajout de la chaîne de préparation des shaders AMD.",
+ "state": "Après ce changement, le VFS, le scanner et le recompiler continuent de fonctionner comme avant, avec le parsing des shaders toujours 8‑13 fois plus rapide. Les quatre tests DXIL restent défaillants et la pré‑compilation AMD n’est pas encore implémentée, mais le décodage des shaders est désormais encore plus rapide et ne génère plus de allocations temporaires. Les protections BVH évitent toujours les plantages en rendu et les faux hits sur des rayons NaN, et les tests unitaires GPU passent tous. La prochaine étape probable reste la correction des tests DXIL et l’ajout de la chaîne de préparation des shaders AMD.",
  "entries": [
-  {
-   "sha": "bc2cbb72af29710458e0613455de3e5828d32d8c",
-   "date": "2026-11-29",
-   "title": "CI: add block_users workflow_dispatch input to issue spam filter",
-   "summary": "Le commit ajoute un paramètre `block_users` au workflow `issue-spam-filter.yml` et à `filter_issue_spam.py`, permettant aux mainteneurs de bloquer directement des comptes GitHub identifiés comme spammeurs via un appel `workflow_dispatch`. Cette évolution poursuit la série de renforcements anti‑spam (org‑block high‑confidence) en offrant un moyen manuel et ponctuel de bloquer des utilisateurs même après la suppression de leurs issues. Le reste du projet reste inchangé : le recompileur continue de supporter les instructions et formats déjà implémentés, et les tests de géométrie restent verts. Aucun nouveau blocage n’est introduit côté compilation, mais la fonctionnalité de blocage manuel reste à tester en conditions réelles."
-  },
   {
    "sha": "cef7a549dd242d300f87dbcd0ed991975354dba1",
    "date": "2026-11-29",
@@ -240,6 +234,12 @@
    "date": "2026-11-30",
    "title": "D3D12.X: handle empty BVH in Bvh::bounds() and NaN rays in intersect_node()",
    "summary": "Le commit ajoute une protection contre les BVH vides et filtre les rayons contenant NaN dans le module GPU. Cette correction suit les précédents travaux de robustesse du pipeline D3D12.X, en éliminant un panic et des intersections erronées qui bloquaient certains titres. Désormais les appels à Bvh::bounds() sur une BVH vide renvoient un AABB dégénéré au lieu de planter, et les rayons NaN sont traités comme des manques. Le reste des fonctionnalités reste inchangé, mais les tests GPU passent désormais sans déclencher de panics."
+  },
+  {
+   "sha": "75b65db6ff44a9f6304dea24053fdecf2f89265a",
+   "date": "2026-11-30",
+   "title": "Recompiler: decode RDNA2 instructions without hashing or scratch Vecs",
+   "summary": "Le nouveau commit accélère le décodage des instructions RDNA2 en supprimant le hachage SipHash, les allocations temporaires et en simplifiant l’extraction de bits, ce qui porte le temps de décodage à ~54 ns/instruction, soit 2 × plus rapide que la version précédente. Cette amélioration poursuit la série d’optimisations du scanner et du recompiler entamée avec le scanner sans décodage complet et les limites de taille du DXIL. Elle débloque surtout la phase de traduction des shaders, mais n’affecte pas directement les tests DXIL qui restent en échec."
   }
  ]
 }

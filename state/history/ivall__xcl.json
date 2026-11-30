@@ -1,24 +1,6 @@
 {
- "state": "Après ce changement, le pipeline DXIL continue de gérer correctement les conversions d’entiers vers float et les tests unitaires restent verts. Le nouveau comportement de préparation évite la double compilation du « whole » et ne crée les pièces que si nécessaire, ce qui diminue le temps de démarrage et le nombre de fichiers .pso générés. Les problèmes persistants restent le support complet du DXIL (notamment les parties AMD) et les rares échecs de tests GPU, qui devront encore être investigués. La prochaine étape probable reste la finalisation du support DXIL complet et la validation du nouveau flux de préparation sur l’ensemble des titres.",
+ "state": "Après ce correctif, le VFS se comporte comme le système Windows natif pour les racines de montage, ce qui élimine les faux positifs de répertoires et renforce la sécurité du chargement de jeux. Le pipeline DXIL continue de convertir correctement les entiers en flottants et les tests unitaires restent verts. Les limitations restantes concernent encore le support complet du DXIL (parties AMD) et les rares échecs de tests GPU, qui restent à investiguer. La prochaine étape probable reste la finalisation du support DXIL complet et la validation du nouveau flux de préparation sur l’ensemble des titres.",
  "entries": [
-  {
-   "sha": "873cdef129f7a339be0a918eb9befe4679cffd02",
-   "date": "2026-11-29",
-   "title": "DXIL: saturate 16-bit integer valu16 ops when CLAMP=1",
-   "summary": ""
-  },
-  {
-   "sha": "7b8e20e62d8a8392594004595dea32796febd730",
-   "date": "2026-11-29",
-   "title": "D3D12.X: deduplicate concurrent stand-in creation and harden shell COM methods",
-   "summary": "Le commit dédoublonne la création concurrente de stand‑in « shell » en vérifiant à nouveau la présence d’une clé déjà remplie, évitant ainsi des AddRef et des logs redondants. Il renforce aussi les méthodes COM du pipeline en nettoyant systématiquement le pointeur de sortie, en limitant les IIDs acceptés aux seules interfaces du pipeline et en corrigeant les fuites de références. Enfin, il améliore la validation de set_private_data et implémente set_name avec gestion correcte des erreurs. Cette mise à jour poursuit la série de correctifs de stabilité (issues #1333, #1566) et élimine un blocage potentiel de concurrence qui pouvait conduire à des doublons de pipelines et à des fuites COM."
-  },
-  {
-   "sha": "3db0ee4eb9079f2f479f82fee120a2a37fca2935",
-   "date": "2026-11-29",
-   "title": "Direct DXIL: reject image_gather4h/8h instead of translating as 2x2 Gather",
-   "summary": "Le commit ajoute une détection explicite des instructions `IMAGE_GATHER4H`, `IMAGE_GATHER4H_PCK` et `IMAGE_GATHER8H_PCK` dans le traducteur Direct DXIL et les rejette avec l’erreur `image_gather4h` au lieu de les traduire à tort en un `textureGather` 2×2. Cette correction poursuit la série de durcissements du recompiler (déduplication des stand‑in, renforcement des COM, optimisation des shaders) en alignant le comportement Direct DXIL avec la logique déjà appliquée dans le recompiler HLSL (PR #437). Désormais ces instructions sont correctement signalées comme non supportées, ce qui évite des compilations silencieuses erronées, mais le reste du pipeline (twins depth‑stencil, multithread safe stand‑in, limites RAM, etc.) reste inchangé."
-  },
   {
    "sha": "53e85fb124eae624641e9884517e4f3c4a7d8794",
    "date": "2026-11-29",
@@ -239,6 +221,24 @@
    "sha": "c7fbeb4d32dbf9c8bd464665c73c27e98f5f3ec3",
    "date": "2026-11-30",
    "title": "Recompiler: direct DXIL optimizer runs to a fixed point with new passes",
+   "summary": ""
+  },
+  {
+   "sha": "e1563603375c78210480f9d194f872add1aab3dc",
+   "date": "2026-11-30",
+   "title": "VFS: fail FindFirstFile on a mount root like a native drive root (#577)",
+   "summary": "Le commit corrige le comportement de FindFirstFile sur la racine d’un montage en renvoyant ERROR_FILE_NOT_FOUND comme le ferait un disque natif, évitant ainsi l’affichage erroné des dossiers d’overlay et de jeu. Cette modification s’inscrit dans la série de durcissements du VFS entamée par le commit `below_mount`, en éliminant un cas particulier qui bloquait la conformité du système de fichiers. Désormais les appels FindFirstFile(\"G:\\\\\") échouent correctement, tandis que FindFirstFile(\"G:\\\\*\") continue de lister le contenu. Le reste du pipeline DXIL et les optimisations précédentes restent inchangés."
+  },
+  {
+   "sha": "9a1a17b68e9dba7e9d054cd5b4cd4fe97b0b64a4",
+   "date": "2026-11-30",
+   "title": "D3D12.X/Shaders: canonicalize single-node NodeMask 1 to 0 and accept driver-cache mesh receipts",
+   "summary": ""
+  },
+  {
+   "sha": "7c01208f21f22606dc9deffda91e073ec158db3c",
+   "date": "2026-11-30",
+   "title": "D3D12.X/DXIL: scale split-piece and big driver compiles to available commit and enable scratch slot reuse",
    "summary": ""
   }
  ]

@@ -1,30 +1,6 @@
 {
- "state": "Après ce correctif, le VFS se comporte comme le système Windows natif pour les racines de montage, ce qui élimine les faux positifs de répertoires et renforce la sécurité du chargement de jeux. Le pipeline DXIL continue de convertir correctement les entiers en flottants et les tests unitaires restent verts. Les limitations restantes concernent encore le support complet du DXIL (parties AMD) et les rares échecs de tests GPU, qui restent à investiguer. La prochaine étape probable reste la finalisation du support DXIL complet et la validation du nouveau flux de préparation sur l’ensemble des titres.",
+ "state": "Après ce changement, le VFS continue de se comporter comme le système Windows natif et le pipeline DXIL convertit correctement les entiers en flottants. Les accès LDS sont maintenant correctement bornés, éliminant les risques de dépassement de la limite du barrier, et le nouveau test GPU passe avec succès sur la RTX 5070 Ti. Le support complet du DXIL (parties AMD) et les tests GPU sur d’autres architectures restent à investiguer, de même que les rares échecs de tests GPU précédents. La prochaine étape probable reste la finalisation du support DXIL complet et la validation du flux de préparation sur l’ensemble des titres, en incluant des GPU AMD/Intel.",
  "entries": [
-  {
-   "sha": "53e85fb124eae624641e9884517e4f3c4a7d8794",
-   "date": "2026-11-29",
-   "title": "Recompiler: avoid repeated sine calls when signing direct DXIL",
-   "summary": "Le nouveau commit optimise le calcul du digest MD5 utilisé lors de la signature du DXIL direct en évitant les appels répétés à la fonction sinus. En remplaçant le calcul dynamique par les constantes RFC 1321, le temps de signature passe de 3,36 ms à 0,68 ms sur les shaders de chargement du monde, ce qui poursuit la série d’améliorations de performances du recompiler. Le changement débloque ainsi un goulot de latence important lors du chargement, mais ne touche pas les problèmes restants des tests DXIL qui restent en échec."
-  },
-  {
-   "sha": "fa38bb886e0d5d559ee1a0b62c9caaa30874656c",
-   "date": "2026-11-30",
-   "title": "XGameSave: GetContainerInfo of a container with no saved data succeeds",
-   "summary": "Le commit corrige le comportement de XGameSaveGetContainerInfo pour les conteneurs vides : il renvoie désormais S_OK et n’appelle le callback que si des données existent, au lieu de renvoyer l’erreur 0x80830010 qui était interprétée comme « user quit ». Cette modification s’inscrit dans la série de durcissements du runtime XGameSave, en alignant les codes d’erreur sur la documentation Microsoft et en propagant correctement les erreurs I/O réelles. Désormais les jeux peuvent distinguer un conteneur inexistant d’un conteneur vide, ce qui évite les faux « quit » au premier lancement ; les autres parties du projet restent inchangées."
-  },
-  {
-   "sha": "f0e7b794b3d11efb8be66fc6e3379ed0d93fdf47",
-   "date": "2026-11-30",
-   "title": "Recompiler: preserve compute prologue dominance in direct DXIL",
-   "summary": "Le nouveau commit corrige la dominance du prologue de calcul dans le DXIL direct, évitant que la même passe compute échoue deux fois à cause d’un store mal placé après le terminator. Cette modification s’inscrit dans la suite d’optimisations du recompiler (gestion des phi, limites de taille, barrière multi‑wave) et résout un problème de prologue branché qui bloquait la compilation compacte. Désormais les shaders compute avec un prologue DispatchX sont correctement initialisés et les tests de prologue et de samplers statiques passent, mais les quatre tests DXIL restent en échec et la pré‑compilation AMD n’est pas encore implémentée."
-  },
-  {
-   "sha": "3474046711d88ba50e4f01f87ec8ce4803f632e8",
-   "date": "2026-11-30",
-   "title": "VFS: route MAXIMUM_ALLOWED opens through the overlay",
-   "summary": "Le commit ajoute la prise en compte du drapeau MAXIMUM_ALLOWED dans le masque d’accès en écriture du VFS et le redirige vers la couche overlay copy‑on‑write. Cela corrige un blocage où les titres demandaient ce drapeau sans bit d’écriture explicite, ce qui les faisait accéder directement aux fichiers du jeu. Désormais les ouvertures MAXIMUM_ALLOWED utilisent une copie overlay, préservant l’intégrité des fichiers originaux. Aucun autre composant n’est affecté, mais le problème d’accès en écriture indirecte est résolu."
-  },
   {
    "sha": "748d05c6023a5ba08edcf3b8de515d1798a355e8",
    "date": "2026-11-30",
@@ -239,6 +215,30 @@
    "sha": "7c01208f21f22606dc9deffda91e073ec158db3c",
    "date": "2026-11-30",
    "title": "D3D12.X/DXIL: scale split-piece and big driver compiles to available commit and enable scratch slot reuse",
+   "summary": ""
+  },
+  {
+   "sha": "bfbb4db33579fa898ef04f1531447f2fe3d6de3f",
+   "date": "2026-11-30",
+   "title": "Shaders/D3D12.X: precompile mesh-producer CS and recorded ES+GS passes offline and decouple PS static samplers",
+   "summary": ""
+  },
+  {
+   "sha": "3a8745dc68e255c06a72a3487e0c647c69365148",
+   "date": "2026-11-30",
+   "title": "Recompiler/Tests: clamp fallback guest LDS below native barrier counters and test non-uniform GetDimensions",
+   "summary": "Le nouveau commit limite les accès LDS de secours du guest à la capacité native du barrier (8188 mots) et ajoute un test GPU qui vérifie que chaque lane d’un wave peut obtenir les dimensions d’une texture différente via GetDimensions. Cette modification poursuit les récents travaux d’optimisation et de robustesse du recompiler, en corrigeant un bug de dépassement de LDS et en élargissant la couverture de tests non‑uniformes. Elle rend désormais impossible l’observation du state du barrier via des lectures LDS et garantit que GetDimensions suit le handle texture non‑uniforme, ce qui n’était pas assuré auparavant. Aucun impact négatif n’est signalé, mais la prise en charge AMD/Intel reste incertaine."
+  },
+  {
+   "sha": "c9aa9f8a2d8e865c10b1777d97cfa892f465b351",
+   "date": "2026-11-30",
+   "title": "D3D12.X: indirect dispatches of a split program run its direct pieces",
+   "summary": ""
+  },
+  {
+   "sha": "da19f00cc337607368b7e92da75b63cfb3edf010",
+   "date": "2026-11-30",
+   "title": "Recompiler: track ENC_MIMG VGPRs and preserve wave32 scalar words across per-lane EXEC guards (opt-in XCL_PER_LANE=1)",
    "summary": ""
   }
  ]

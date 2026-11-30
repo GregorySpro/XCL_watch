@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le VFS gère correctement les cinq nouvelles fonctions et les tests unitaires associés passent, confirmant que les pages réservées sont engagées sans provoquer de fault. Le reste du projet (VFS, pipeline DXIL, workers) reste inchangé et les tests globaux restent verts (777 passés). Les optimisations AMD/Intel restent à valider et l’analyse des statistiques détaillées reste la prochaine étape pour identifier d’éventuels goulots.",
+ "state": "Après ce changement, le VFS gère toujours les cinq nouvelles fonctions et les tests unitaires associés passent, confirmant que les pages réservées sont engagées sans fault. Les deux nouveaux tests de kernelx passent, prouvant que les mappings away sont correctement unmarked et que les réutilisations de réservations ne perdent pas de données. Le pipeline DXIL, les workers et les autres parties du projet restent stables (777 tests verts). Les optimisations AMD/Intel restent à valider et l’analyse des statistiques détaillées reste la prochaine étape pour identifier d’éventuels goulots.",
  "entries": [
-  {
-   "sha": "8ccca2a417b2948bc8ba2ddc8207ef3c725538f0",
-   "date": "2026-11-30",
-   "title": "Recompiler: VOP3 abs / neg on the shift-add and align ops act on the sign bit",
-   "summary": "Le commit corrige la prise en compte des modificateurs ABS/NEG sur les opérations VOP3 de type shift‑add et align, en les appliquant sur le bit de signe comme le fait le matériel RDNA2. Cette modification poursuit les récents travaux d’ajustement du recompiler (gestion des vecteurs misc, résolution des joins DXIL) en comblant un écart de précision des shaders. Désormais les shaders qui utilisent ces opcodes produiront les mêmes résultats que le GPU, ce qui élimine les divergences observées dans les tests GPU. Aucun nouveau blocage majeur n’est introduit, mais les tests restent partiellement échoués pour d’autres raisons."
-  },
   {
    "sha": "91244db94d2f402237c6a8e428dbe5da07673c48",
    "date": "2026-11-30",
@@ -240,6 +234,12 @@
    "date": "2026-11-30",
    "title": "VFS: ReadFileEx, WriteFile and scatter/gather commit lazy pages first",
    "summary": "Le commit ajoute des hooks pour ReadFileEx, WriteFile, WriteFileEx, ReadFileScatter et WriteFileGather afin de commettre les pages « lazy » avant d’appeler les fonctions natives. Cela poursuit le chantier de fiabilisation du VFS : auparavant seul ReadFile déclenchait le commit, les autres appels échouaient sur des buffers réservés. Désormais les titres qui utilisent ces API peuvent lire ou écrire dans de la mémoire mappée sans erreur, même si les optimisations précédentes restent nécessaires pour les performances."
+  },
+  {
+   "sha": "9dfbe3ea6653a9c76ef3ea0d66187a4b5407483b",
+   "date": "2026-11-30",
+   "title": "kernelx: unmark lazy away mappings in FreeTitlePhysicalPages",
+   "summary": "Le commit ajoute un appel à `lazy::unmark(at)` dans `FreeTitlePhysicalPages` afin de nettoyer les entrées `lazy::LAZY` lorsqu’une page physique réservée est libérée. Cette correction poursuit le chantier de fiabilisation du VFS : elle élimine un bug où des mappings « away » restaient marqués comme lazy, pouvant entraîner des commits involontaires ou des pertes de données. Avec les deux nouveaux tests de régression, on vérifie que la libération d’une page supprime bien le marquage lazy et que les écritures sur une réservation réutilisée ne sont pas perdues. Le reste du projet reste inchangé ; la fonctionnalité de commit lazy des pages réservées fonctionne désormais sans ce scénario de blocage."
   }
  ]
 }

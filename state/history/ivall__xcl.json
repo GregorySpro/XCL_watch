@@ -2,24 +2,6 @@
  "state": "Après ce changement, le VFS continue de se comporter comme le système Windows natif et le pipeline DXIL convertit correctement les entiers en flottants. Les accès LDS sont maintenant correctement bornés, éliminant les risques de dépassement de la limite du barrier, et le nouveau test GPU passe avec succès sur la RTX 5070 Ti. Le support complet du DXIL (parties AMD) et les tests GPU sur d’autres architectures restent à investiguer, de même que les rares échecs de tests GPU précédents. La prochaine étape probable reste la finalisation du support DXIL complet et la validation du flux de préparation sur l’ensemble des titres, en incluant des GPU AMD/Intel.",
  "entries": [
   {
-   "sha": "748d05c6023a5ba08edcf3b8de515d1798a355e8",
-   "date": "2026-11-30",
-   "title": "Shaders: console containers are walked without decoding instructions",
-   "summary": "Le nouveau commit introduit un scanner `rdna2_scan::step` qui parcourt les shaders console en se basant uniquement sur les tables de décodage, sans décoder chaque instruction. Cela supprime les trois passes de décodage précédentes, réduisant drastiquement le temps passé dans `xbox::parse` et les statistiques d’instructions (≈ 8 × et 13 × plus rapides). Le changement s’inscrit dans la continuité d’optimisations du recompiler et du pipeline, en débloquant un goulot d’étranglement majeur lors du chargement de titres, mais il ne touche pas la logique de compilation DXIL ni la chaîne de pré‑compilation AMD. Désormais le parsing des shaders est beaucoup plus léger, bien que les tests DXIL restent en échec."
-  },
-  {
-   "sha": "9335bc0d86dbdc17c0e322bca617f35375b3e289",
-   "date": "2026-11-30",
-   "title": "D3D12.X: handle empty BVH in Bvh::bounds() and NaN rays in intersect_node()",
-   "summary": "Le commit ajoute une protection contre les BVH vides et filtre les rayons contenant NaN dans le module GPU. Cette correction suit les précédents travaux de robustesse du pipeline D3D12.X, en éliminant un panic et des intersections erronées qui bloquaient certains titres. Désormais les appels à Bvh::bounds() sur une BVH vide renvoient un AABB dégénéré au lieu de planter, et les rayons NaN sont traités comme des manques. Le reste des fonctionnalités reste inchangé, mais les tests GPU passent désormais sans déclencher de panics."
-  },
-  {
-   "sha": "75b65db6ff44a9f6304dea24053fdecf2f89265a",
-   "date": "2026-11-30",
-   "title": "Recompiler: decode RDNA2 instructions without hashing or scratch Vecs",
-   "summary": "Le nouveau commit accélère le décodage des instructions RDNA2 en supprimant le hachage SipHash, les allocations temporaires et en simplifiant l’extraction de bits, ce qui porte le temps de décodage à ~54 ns/instruction, soit 2 × plus rapide que la version précédente. Cette amélioration poursuit la série d’optimisations du scanner et du recompiler entamée avec le scanner sans décodage complet et les limites de taille du DXIL. Elle débloque surtout la phase de traduction des shaders, mais n’affecte pas directement les tests DXIL qui restent en échec."
-  },
-  {
    "sha": "9b7e5e5b0e89b241dafb885c5003bfddf80392c6",
    "date": "2026-11-30",
    "title": "Tests: isolate the default data folder per process",
@@ -239,6 +221,24 @@
    "sha": "da19f00cc337607368b7e92da75b63cfb3edf010",
    "date": "2026-11-30",
    "title": "Recompiler: track ENC_MIMG VGPRs and preserve wave32 scalar words across per-lane EXEC guards (opt-in XCL_PER_LANE=1)",
+   "summary": ""
+  },
+  {
+   "sha": "5b3c9a4fc21329b64493337ed7108007c402b994",
+   "date": "2026-11-30",
+   "title": "Recompiler: drop dead raw loads/f16 convs (#2212), specialize const v_perm_b32 (#2267), fold const reversebits",
+   "summary": ""
+  },
+  {
+   "sha": "20e806f3f3bee69ec9fab0c00820953d65d687e1",
+   "date": "2026-11-30",
+   "title": "Recompiler: direct DXIL PS IR cuts (shared float decode, direct quad shuffles, predicate-derived lane masks)",
+   "summary": ""
+  },
+  {
+   "sha": "f3bb66496801c6c710d7c1fd82d75dc776e389e4",
+   "date": "2026-11-30",
+   "title": "Recompiler: split direct compute programs that use global atomic adds",
    "summary": ""
   }
  ]

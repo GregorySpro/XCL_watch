@@ -1,42 +1,6 @@
 {
- "state": "Après ce changement, le décodage XMA2 gère correctement les continuations fragmentées, les tests unitaires audio passent tous (8 nouveaux tests + l’ensemble de la suite) et le smoke test montre aucune régression de stabilité. Le système de task‑queue, le pipeline DXIL direct et la chaîne de pré‑compilation AMD restent inchangés : les quatre tests DXIL échouent toujours et la chaîne AMD n’est pas encore implémentée. La prochaine étape probable reste la résolution des tests DXIL et l’ajout du support AMD, tandis que le runtime audio est désormais stable pour les cas de continuation partielle.",
+ "state": "Après ce changement, le décodage XMA2 est nettement plus rapide sur les CPU AVX2/FMA, les nouveaux tests unitaires passent et aucune régression n’est observée. Le projet conserve les améliorations précédentes : vecteur « misc » du VS fonctionnel, décodage RDNA2 optimisé, callbacks/TLS renforcés, décodage XMA2 élargi et chargeur PE conforme. Les tests DXIL échouent toujours et le support AMD n’est pas encore implémenté, de sorte que la prochaine étape reste la résolution des échecs DXIL et l’ajout du support AMD.",
  "entries": [
-  {
-   "sha": "f6742de7f708b26844c819c28c9a9669c33cc239",
-   "date": "2026-11-29",
-   "title": "Shaders: fail closed when prepared caches differ",
-   "summary": ""
-  },
-  {
-   "sha": "745b822b5547eb414334e91b088cde6854f97f00",
-   "date": "2026-11-29",
-   "title": "Shaders: track pipeline library compatibility per component",
-   "summary": "Le commit introduit un reçu de bibliothèque de pipelines version 2, séparant les identités de compatibilité graphique et compute, ce qui permet de réutiliser la moitié d’un cache lorsqu’un seul type de pipeline change. Cette évolution poursuit la série d’optimisations du cache amorcée par les changements de clés et de seuils, en ajoutant une granularité supplémentaire. Les tests montrent que le nouveau format est correctement parsé et invalidé, sans régression visible sur les GPU supportés. Il reste toutefois non testé sur les chemins AMD, wave64, heap‑window et les scénarios AOT / corpus préparé."
-  },
-  {
-   "sha": "5085e1cf7fd564125623a5213bc26532e29fe590",
-   "date": "2026-11-29",
-   "title": "Shaders: stabilize prepared cache identities",
-   "summary": "Le nouveau commit stabilise les identités du cache préparé en remplaçant les identifiants précédemment instables par des identités sémantiques déterministes basées sur un encodage FNV et une liste blanche de réglages. Cette évolution poursuit la série d’optimisations du cache amorcée par les changements de clés de cache et de persistance, en ajoutant une migration conservatrice depuis les anciennes identités. Désormais les pipelines compatibles ne sont plus rejetés à cause de variations de diagnostics ou de réglages, ce qui améliore la réutilisation du cache ; la prise en charge du chemin AOT et des configurations AMD reste toutefois non testée."
-  },
-  {
-   "sha": "f6a391014bd742fbe5f4b2cd910bf35ad613eb32",
-   "date": "2026-11-29",
-   "title": "Shaders: validate prepared libraries on the runtime device",
-   "summary": "Le nouveau commit fait valider les bibliothèques de pipelines préparées directement sur le dispositif D3D12 réel, supprimant le dispositif de préparation temporaire et la double ouverture de la bibliothèque. Cette modification s’inscrit dans la série d’optimisations du cache (identités déterministes, séparation des clés, persistance rapide) en ajoutant une vérification d’identité du driver et des contrôles d’intégrité avant le lancement. Désormais le runtime refuse d’activer un cache si l’adaptateur ou le driver diffère, ce qui élimine les incohérences mais introduit une possible erreur d’activation en cas de mismatch. Aucun test n’a encore couvert les chemins AMD, wave64 ou AOT, qui restent donc non validés."
-  },
-  {
-   "sha": "53bd824aaf0cb52503f0a19544119343499ee771",
-   "date": "2026-11-29",
-   "title": "D3D12.X: persist graphics pipelines built in 50 ms",
-   "summary": ""
-  },
-  {
-   "sha": "1bd9cee1e5b0f828a462a22334f9f503cec76536",
-   "date": "2026-11-29",
-   "title": "Recompiler: canonicalize generated HLSL cache keys",
-   "summary": "Le nouveau commit canonise les sources HLSL générées avant de consulter le cache DXIL, éliminant les recompilations redondantes dues uniquement à des commentaires ou à une indentation extérieure tout en conservant une clé exacte pour les constructions sensibles aux lignes ou les sources modifiées en debug. Cette amélioration s’inscrit dans la série d’optimisations du cache déjà amorcée (identités déterministes, séparation des clés, persistance rapide) et vient réduire le travail inutile du compilateur DXC. Désormais, les shaders identiques à l‑exception de ces différences superficielles partagent la même entrée DXIL, ce qui diminue le temps de compilation et la charge disque ; les cas où la précision ligne‑par‑ligne est requise restent inchangés. Aucun nouveau blocage n’est introduit, mais la couverture AMD/wave64/AOT reste toujours absente."
-  },
   {
    "sha": "22d0454949f2573f916154b512e469b36adb38a3",
    "date": "2026-11-29",
@@ -240,6 +204,42 @@
    "date": "2026-11-30",
    "title": "XAudio2: retain incomplete XMA frame continuations",
    "summary": "Le commit corrige la gestion des continuations incomplètes des trames XMA2 en les conservant dans le réservoir de bits lorsqu’elles ne tiennent pas dans le paquet courant, au lieu de les décoder partiellement. Cette amélioration poursuit les récents durcissements du runtime audio (élargissement des canaux XMA) et résout le blocage XCL‑BT‑017. Désormais les flux XMA2 peuvent être décodés correctement même avec des paquets fragmentés, mais cela ne touche pas les problèmes DX I L ou le support AMD qui restent ouverts."
+  },
+  {
+   "sha": "22a5895cea9b31e5da32311b15a4c987f193fe00",
+   "date": "2026-11-30",
+   "title": "PE loader: thread callbacks wait for a DLL to be initialised",
+   "summary": "Le nouveau commit modifie le chargeur PE pour que les callbacks TLS des modules ne soient invoqués que lorsque le module DLL est réellement initialisé, imitant le comportement du chargeur Windows. Cette correction s’inscrit dans la série de durcissements du runtime XGameRuntime, en éliminant les plantages DEP qui pouvaient survenir lors de chargements concurrents. Désormais les DLL en cours de mapping ne reçoivent plus de callbacks thread, ce qui évite les accès à du code non exécutable et les erreurs d’initialisation. Les tests unitaires confirment que les callbacks ne s’exécutent que pour les modules prêts, sans introduire de régression visible."
+  },
+  {
+   "sha": "a2b4c7c1a352b101153c1052eae4646745f69c9a",
+   "date": "2026-11-30",
+   "title": "Recompiler: a VS's layer and viewport index reach the rasteriser",
+   "summary": "Le commit ajoute la prise en charge du vecteur « misc » du vertex shader, permettant d’exporter les valeurs SV_RenderTargetArrayIndex et SV_ViewportArrayIndex via le registre z. Cette modification s’inscrit dans la série d’optimisations du recompiler, en complétant le décodage des shaders RDNA2 et en corrigeant le manque de ces systèmes‑values qui forçaient toutes les primitives sur le slice 0 et le viewport 0. Désormais les shaders qui écrivent ces indices les transmettent correctement au rasteriseur, tandis que les shaders sans ces sorties conservent leur comportement antérieur. Aucun impact négatif n’est indiqué, les tests passent."
+  },
+  {
+   "sha": "0ac79318ecfbcc052a94d2095c653df282636797",
+   "date": "2026-11-30",
+   "title": "XGameRuntime: XNetworkingVerifyServerCertificate reads URLs of any length",
+   "summary": ""
+  },
+  {
+   "sha": "686c7dbea52c07e2c92698346396df6ebc5b3adc",
+   "date": "2026-11-30",
+   "title": "PE loader: an executable loaded as a library does not run its entry point",
+   "summary": "Le commit empêche l’appel du point d’entrée d’un .exe chargé comme bibliothèque, en ne l’invoquant que si le module est réellement un DLL. Cette correction suit la série de durcissements du chargeur PE et du runtime, qui visait à aligner le comportement sur celui de Windows. Elle élimine le problème où le `mainCRTStartup` d’un exe était exécuté, provoquant des duplications ou des échecs de chargement. Désormais les exécutables peuvent être mappés en tant que bibliothèque sans exécuter leur code d’initialisation, mais le support reste limité aux DLL pour les callbacks d’attachement."
+  },
+  {
+   "sha": "8ccca2a417b2948bc8ba2ddc8207ef3c725538f0",
+   "date": "2026-11-30",
+   "title": "Recompiler: VOP3 abs / neg on the shift-add and align ops act on the sign bit",
+   "summary": "Le commit corrige la prise en compte des modificateurs ABS/NEG sur les opérations VOP3 de type shift‑add et align, en les appliquant sur le bit de signe comme le fait le matériel RDNA2. Cette modification poursuit les récents travaux d’ajustement du recompiler (gestion des vecteurs misc, résolution des joins DXIL) en comblant un écart de précision des shaders. Désormais les shaders qui utilisent ces opcodes produiront les mêmes résultats que le GPU, ce qui élimine les divergences observées dans les tests GPU. Aucun nouveau blocage majeur n’est introduit, mais les tests restent partiellement échoués pour d’autres raisons."
+  },
+  {
+   "sha": "91244db94d2f402237c6a8e428dbe5da07673c48",
+   "date": "2026-11-30",
+   "title": "XAudio2: vectorize XMA2 ImdctPlan::imdct_half with runtime AVX2+FMA",
+   "summary": "Le commit vectorise l’étape `imdct_half` du décodage XMA2 en ajoutant une implémentation AVX2+FMA détectée à l’exécution, tout en conservant le code scalaire comme fallback. Cette amélioration s’inscrit dans la série d’optimisations audio (XAudio2) déjà amorcée par les correctifs de décodage XMA2 et de gestion des canaux, et vient compléter les précédents travaux sur le recompiler et le runtime. Désormais le décodage XMA2 gagne jusqu’à ≈ 6× de vitesse sur les processeurs compatibles, mais le reste du pipeline (DXIL, support AMD) reste inchangé."
   }
  ]
 }

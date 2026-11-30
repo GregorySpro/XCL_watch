@@ -6,6 +6,7 @@ Après ce changement, le pipeline DXIL continue de gérer correctement les conve
 
 ## Journal (du plus récent au plus ancien)
 
+- **2026-11-30** `c7fbeb4` Recompiler: direct DXIL optimizer runs to a fixed point with new passes
 - **2026-11-30** `f97120d` D3D12.X: clamp root argument writes to the target parameter's size
 - **2026-11-30** `5b025c5` D3D12.X: leave releases made inside a list Reset to the late-release thread
 - **2026-11-30** `eb55e8f` Shaders: startup preparation builds a split program's whole, not its chain
@@ -76,5 +77,3 @@ Après ce changement, le pipeline DXIL continue de gérer correctement les conve
 - **2026-11-29** `7b8e20e` D3D12.X: deduplicate concurrent stand-in creation and harden shell COM methods
   Le commit dédoublonne la création concurrente de stand‑in « shell » en vérifiant à nouveau la présence d’une clé déjà remplie, évitant ainsi des AddRef et des logs redondants. Il renforce aussi les méthodes COM du pipeline en nettoyant systématiquement le pointeur de sortie, en limitant les IIDs acceptés aux seules interfaces du pipeline et en corrigeant les fuites de références. Enfin, il améliore la validation de set_private_data et implémente set_name avec gestion correcte des erreurs. Cette mise à jour poursuit la série de correctifs de stabilité (issues #1333, #1566) et élimine un blocage potentiel de concurrence qui pouvait conduire à des doublons de pipelines et à des fuites COM.
 - **2026-11-29** `873cdef` DXIL: saturate 16-bit integer valu16 ops when CLAMP=1
-- **2026-11-29** `640a8e0` recomp: cap per-lane compute size so giant shaders use compact DXIL (#2203)
-  Le nouveau commit ajoute deux limites dans le recompiler : un plafond de 20 000 instructions et un plafond de 1 MiB de DXIL produit pour les shaders « per‑lane ». Ainsi les shaders géants qui déclenchaient auparavant une explosion de taille DXIL (plus de 4 Mo) sont immédiatement refusés et redirigés vers la forme compacte déjà existante, évitant les OOM du driver. Cette mesure poursuit la série d’optimisations du recompiler visant à stabiliser les gros programmes compute, après les précédents correctifs SSA et le support du mode compact pour les shaders très ramifiés. Le changement rend désormais possible la traduction sûre de gros shaders sans saturer la mémoire, mais les shaders très gros restent exclus du mode per‑lane et seront toujours traités en mode compact.

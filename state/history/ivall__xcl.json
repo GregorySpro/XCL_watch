@@ -2,12 +2,6 @@
  "state": "Après ce changement, le pipeline DXIL continue de gérer correctement les conversions d’entiers vers float et les tests unitaires restent verts. Le nouveau comportement de préparation évite la double compilation du « whole » et ne crée les pièces que si nécessaire, ce qui diminue le temps de démarrage et le nombre de fichiers .pso générés. Les problèmes persistants restent le support complet du DXIL (notamment les parties AMD) et les rares échecs de tests GPU, qui devront encore être investigués. La prochaine étape probable reste la finalisation du support DXIL complet et la validation du nouveau flux de préparation sur l’ensemble des titres.",
  "entries": [
   {
-   "sha": "640a8e0e0932a831f44a5b95bd7f42ffb4ba7641",
-   "date": "2026-11-29",
-   "title": "recomp: cap per-lane compute size so giant shaders use compact DXIL (#2203)",
-   "summary": "Le nouveau commit ajoute deux limites dans le recompiler : un plafond de 20 000 instructions et un plafond de 1 MiB de DXIL produit pour les shaders « per‑lane ». Ainsi les shaders géants qui déclenchaient auparavant une explosion de taille DXIL (plus de 4 Mo) sont immédiatement refusés et redirigés vers la forme compacte déjà existante, évitant les OOM du driver. Cette mesure poursuit la série d’optimisations du recompiler visant à stabiliser les gros programmes compute, après les précédents correctifs SSA et le support du mode compact pour les shaders très ramifiés. Le changement rend désormais possible la traduction sûre de gros shaders sans saturer la mémoire, mais les shaders très gros restent exclus du mode per‑lane et seront toujours traités en mode compact."
-  },
-  {
    "sha": "873cdef129f7a339be0a918eb9befe4679cffd02",
    "date": "2026-11-29",
    "title": "DXIL: saturate 16-bit integer valu16 ops when CLAMP=1",
@@ -239,6 +233,12 @@
    "sha": "f97120dc196ca05e7f47e919d3675f7d5a2b478a",
    "date": "2026-11-30",
    "title": "D3D12.X: clamp root argument writes to the target parameter's size",
+   "summary": ""
+  },
+  {
+   "sha": "c7fbeb4d32dbf9c8bd464665c73c27e98f5f3ec3",
+   "date": "2026-11-30",
+   "title": "Recompiler: direct DXIL optimizer runs to a fixed point with new passes",
    "summary": ""
   }
  ]

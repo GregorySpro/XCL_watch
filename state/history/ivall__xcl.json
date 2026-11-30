@@ -1,24 +1,6 @@
 {
- "state": "Après ce changement, le VFS continue de se comporter comme le système Windows natif, le pipeline DXIL convertit correctement les entiers en flottants et les accès LDS restent bornés. La pile des workers est toujours de 64 Mo, évitant les overflow en pré‑compilation. Les nouvelles coupes d’IR réduisent significativement la taille du DXIL et le temps de compilation sur RTX 5070 Ti, comme le montre le benchmark (30 s → 6 s). Les tests restent verts sur NVIDIA, mais le support complet du DXIL (AMD/Intel) et les rares échecs de tests GPU antérieurs restent à investiguer. La prochaine étape probable sera de valider ces optimisations sur du matériel AMD/Intel et d’intégrer le support complet du DXIL AMD.",
+ "state": "Après ce changement, le VFS gère correctement les cinq nouvelles fonctions et les tests unitaires associés passent, confirmant que les pages réservées sont engagées sans provoquer de fault. Le reste du projet (VFS, pipeline DXIL, workers) reste inchangé et les tests globaux restent verts (777 passés). Les optimisations AMD/Intel restent à valider et l’analyse des statistiques détaillées reste la prochaine étape pour identifier d’éventuels goulots.",
  "entries": [
-  {
-   "sha": "a2b4c7c1a352b101153c1052eae4646745f69c9a",
-   "date": "2026-11-30",
-   "title": "Recompiler: a VS's layer and viewport index reach the rasteriser",
-   "summary": "Le commit ajoute la prise en charge du vecteur « misc » du vertex shader, permettant d’exporter les valeurs SV_RenderTargetArrayIndex et SV_ViewportArrayIndex via le registre z. Cette modification s’inscrit dans la série d’optimisations du recompiler, en complétant le décodage des shaders RDNA2 et en corrigeant le manque de ces systèmes‑values qui forçaient toutes les primitives sur le slice 0 et le viewport 0. Désormais les shaders qui écrivent ces indices les transmettent correctement au rasteriseur, tandis que les shaders sans ces sorties conservent leur comportement antérieur. Aucun impact négatif n’est indiqué, les tests passent."
-  },
-  {
-   "sha": "0ac79318ecfbcc052a94d2095c653df282636797",
-   "date": "2026-11-30",
-   "title": "XGameRuntime: XNetworkingVerifyServerCertificate reads URLs of any length",
-   "summary": ""
-  },
-  {
-   "sha": "686c7dbea52c07e2c92698346396df6ebc5b3adc",
-   "date": "2026-11-30",
-   "title": "PE loader: an executable loaded as a library does not run its entry point",
-   "summary": "Le commit empêche l’appel du point d’entrée d’un .exe chargé comme bibliothèque, en ne l’invoquant que si le module est réellement un DLL. Cette correction suit la série de durcissements du chargeur PE et du runtime, qui visait à aligner le comportement sur celui de Windows. Elle élimine le problème où le `mainCRTStartup` d’un exe était exécuté, provoquant des duplications ou des échecs de chargement. Désormais les exécutables peuvent être mappés en tant que bibliothèque sans exécuter leur code d’initialisation, mais le support reste limité aux DLL pour les callbacks d’attachement."
-  },
   {
    "sha": "8ccca2a417b2948bc8ba2ddc8207ef3c725538f0",
    "date": "2026-11-30",
@@ -240,6 +222,24 @@
    "date": "2026-11-30",
    "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
    "summary": ""
+  },
+  {
+   "sha": "bc4503d428a787b54951bac6419c5b1f85443ee0",
+   "date": "2026-11-30",
+   "title": "D3D12.X: with XCL_LOOK_STATS=2 split a present's time on the submitter",
+   "summary": "Le commit ajoute plusieurs minuteries détaillées autour du processus de présentation (present) lorsqu’on active XCL_LOOK_STATS=2. Il découpe un présent en cinq sous‑étapes (verrou d’attente, copie/enregistrement, swap chain, attente du dump, etc.) et les marque comme appels imbriqués afin qu’elles ne soient pas comptabilisées deux fois. Cette évolution poursuit la série d’améliorations de diagnostics (workstream 8) en offrant une visibilité fine sur le temps passé dans chaque phase, sans modifier le comportement fonctionnel du présent. Désormais les rapports de statistiques pourront distinguer le temps réel passé dans chaque sous‑étape, alors que le reste du pipeline reste inchangé."
+  },
+  {
+   "sha": "d5c66677238842e6cbe8afeb293b55fbb039a0eb",
+   "date": "2026-11-30",
+   "title": "Recompiler: track SMEM register offsets as scalar reads",
+   "summary": "Le commit ajoute la prise en compte des offsets de registre SMEM comme lectures scalaires dans la fonction sgpr_uses. Cette correction suit les précédents travaux d’optimisation du recompiler en comblant un oubli qui pouvait bloquer le lowering per‑lane. Désormais les charges SMEM avec un offset sont correctement détectées comme lectures, ce qui évite les rejets de shaders et améliore la fiabilité du pipeline. Aucun impact direct sur les performances ou le support multi‑vendor n’est indiqué, mais le test ajouté garantit que le problème est résolu."
+  },
+  {
+   "sha": "f95f5f66e2a51588bc6209bcfc872f6befd846b2",
+   "date": "2026-11-30",
+   "title": "VFS: ReadFileEx, WriteFile and scatter/gather commit lazy pages first",
+   "summary": "Le commit ajoute des hooks pour ReadFileEx, WriteFile, WriteFileEx, ReadFileScatter et WriteFileGather afin de commettre les pages « lazy » avant d’appeler les fonctions natives. Cela poursuit le chantier de fiabilisation du VFS : auparavant seul ReadFile déclenchait le commit, les autres appels échouaient sur des buffers réservés. Désormais les titres qui utilisent ces API peuvent lire ou écrire dans de la mémoire mappée sans erreur, même si les optimisations précédentes restent nécessaires pour les performances."
   }
  ]
 }

@@ -1,24 +1,6 @@
 {
- "state": "Après ce correctif, le test `gpu_direct_image_get_resinfo_d16` réussit (3 / 3 sur la branche, 0 / 5 sur `main`), confirmant que les VGPR traînants sont correctement manipulés dans le cadre du test. Le reste du projet reste inchangé : le VFS continue de gérer les cinq nouvelles fonctions, les tests kernelx sont verts, le pipeline DXIL et les workers sont stables (777 tests verts). Les optimisations AMD/Intel restent à valider et l’analyse statistique détaillée reste la prochaine étape pour détecter d’éventuels goulots. Aucun nouveau blocage n’est introduit, mais la correction n’a pas encore été vérifiée sur GPU AMD/Intel.",
+ "state": "Après l’ajout, le recompiler gère correctement les IMAGE_STORE D16 pour les textures SINT, comme le prouve le nouveau test GPU qui passe sur RTX 5080. Tous les tests précédents (VFS, kernelx, pipeline DXIL, workers) restent verts, le mécanisme de fallback XAsync/XAccessibility continue de fonctionner, et aucune régression n’est observée dans les builds debug ou release. Il reste à valider ce correctif sur les GPU AMD/Intel et à vérifier son interaction avec les optimisations DXIL en cours, avant d’étendre les tests de compatibilité runtime aux autres plateformes.",
  "entries": [
-  {
-   "sha": "a41c75afec1310302f0bbacd33f6b451aa3aedf8",
-   "date": "2026-11-30",
-   "title": "Tests: the stand-in race test keeps the let-go pipeline on its thread",
-   "summary": "Le commit corrige le test de concurrence « standin » en conservant le pipeline libéré par la fonction let_go sur le même thread, puis en le libérant explicitement dans le test. Cette modification s’inscrit dans la série de durcissements du runtime et des tests, suite aux récents correctifs de callbacks et de gestion de ressources. Elle ne change aucun comportement du runtime lui‑même, mais rend le test fiable (passage de 0/15 à 7/7 succès). Le projet continue d’avancer sur le décodage XMA2 et les shaders, mais les échecs DXIL et le support AMD restent non résolus."
-  },
-  {
-   "sha": "953764d91281c8004b4d2e325bd729009be1ff6d",
-   "date": "2026-11-30",
-   "title": "Tests: expand pls_quota integration tests for disk free space and file attributes hooks",
-   "summary": "Le nouveau PR ajoute de nombreux tests d’intégration autour des hooks natifs du système de fichiers : il vérifie que `GetDiskFreeSpaceW/A` fonctionne sur les alias de volume, que `GetFileAttributesW/A` et `GetFileAttributesExW` renvoient les attributs et les tailles correctes pour des fichiers existants (y compris des chemins Unicode), et que les appels sur des chemins inexistants renvoient `INVALID_FILE_ATTRIBUTES` avec l’erreur `ERROR_FILE_NOT_FOUND`. Cette extension s’inscrit dans la série de durcissements du runtime et du chargeur PE, en augmentant la couverture des comportements de PLS‑quota. Elle ne débloque pas de nouvelles fonctionnalités de jeu, mais confirme que la couche d’abstraction du système de fichiers se comporte comme Windows, réduisant ainsi le risque d’échecs liés aux appels API de disque et de fichiers."
-  },
-  {
-   "sha": "07eec51eff01c95c8e0a324107a24cdd73c3f7a2",
-   "date": "2026-11-30",
-   "title": "Tests: expand low_va integration tests for PE header and directory invariants",
-   "summary": "Le nouveau commit ajoute plusieurs tests d’intégrité du binaire xcl.exe, vérifiant que l’exécutable est marqué « large address aware », utilise le sous‑système console et possède des répertoires TLS et d’exception non vides. Cette extension s’inscrit dans la continuité des récents tests d’intégration (disque, attributs, course stand‑in) en renforçant les invariants du PE, sans toucher au code fonctionnel. Elle ne résout pas les problèmes DXIL ni le support AMD, mais garantit que le binaire respecte désormais les exigences de chargement et de dé‑déroulement d’exceptions sur x64."
-  },
   {
    "sha": "38ead5c7af40b29eaf44918fa0805852756f6b77",
    "date": "2026-11-30",
@@ -240,6 +222,24 @@
    "date": "2026-11-30",
    "title": "Tests: name the trailing VGPRs in the D16 resinfo kernel test",
    "summary": "Le commit ajoute, dans le test `gpu_direct_image_get_resinfo_d16`, des auto‑copies (self‑moves) qui écrivent explicitement les VGPR 2, 3, 6 et 7 après les deux requêtes `IMAGE_GET_RESINFO`. Cela corrige le plantage constaté depuis le commit 43c56dce où ces registres n’étaient plus sauvegardés, sans toucher au code de traduction. Le changement s’inscrit dans la suite de corrections de fiabilité du VFS et du kernel x, mais reste limité au test D16 resinfo. Désormais le test passe sur les machines équipées d’un GPU, bien que la logique de traduction elle‑même ne soit pas modifiée."
+  },
+  {
+   "sha": "209e757390a122700d61c3a02751e409a38dbc1c",
+   "date": "2026-11-30",
+   "title": "XGameRuntime: XCL's own XAsync when the system runtime refuses to initialise",
+   "summary": "Le changement ajoute une détection du refus d'initialisation de xgameruntime.dll et fait basculer XCL vers ses propres implémentations XAsync et XAccessibility lorsqu’une telle erreur (ex. 0x80073cfc) survient. Il complète le chantier de fiabilisation du runtime en gérant le cas où la DLL est présente mais inutilisable, et introduit un test qui force ce refus. Désormais les titres ne plantent plus dès le démarrage même si Gaming Services est absent ; la prise en charge de ce scénario était bloquée auparavant."
+  },
+  {
+   "sha": "579efb722937154bffe7674c16a002f9fa72dc93",
+   "date": "2026-11-30",
+   "title": "Recompiler: sign-extend D16 IMAGE_STORE lanes for SINT textures",
+   "summary": "Le commit corrige le traitement des stores d’images 16 bits (D16) pour les textures SINT en appliquant une extension de signe sur chaque moitié de 16 bits, au lieu d’une simple extension à zéro qui tronquait les valeurs négatives. Cette modification s’inscrit dans la série d’optimisations du recompiler, suivant les précédents travaux sur les coupes IR et la gestion des registres SMEM. Désormais les shaders qui écrivent des valeurs i16 dans des UAV R16G16B16A16_SINT conservent correctement les signes, tandis que le comportement pour les formats UINT reste inchangé."
+  },
+  {
+   "sha": "ff0c364b3de011c13ed45865480c21918a79ec89",
+   "date": "2026-11-30",
+   "title": "Recompiler: align S_LOAD address components before addition",
+   "summary": ""
   }
  ]
 }

@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le VFS continue de se comporter comme le système Windows natif et le pipeline DXIL convertit correctement les entiers en flottants. Les accès LDS sont maintenant correctement bornés, éliminant les risques de dépassement de la limite du barrier, et le nouveau test GPU passe avec succès sur la RTX 5070 Ti. Le support complet du DXIL (parties AMD) et les tests GPU sur d’autres architectures restent à investiguer, de même que les rares échecs de tests GPU précédents. La prochaine étape probable reste la finalisation du support DXIL complet et la validation du flux de préparation sur l’ensemble des titres, en incluant des GPU AMD/Intel.",
+ "state": "Après ce changement, le VFS continue de se comporter comme le système Windows natif et le pipeline DXIL convertit correctement les entiers en flottants. Les accès LDS restent bornés et le test GPU sur RTX 5070 Ti réussit. Le nouveau support de pile de 64 Mo évite les overflow lors des builds offline et des mesures PSO, renforçant la stabilité du processus de pré‑compilation. Le support complet du DXIL (parties AMD) et la validation sur GPU AMD/Intel restent à investiguer, tout comme les rares échecs de tests GPU précédents. La prochaine étape probable reste la finalisation du support DXIL complet et la validation du flux de préparation sur l’ensemble des titres, en incluant des GPU AMD/Intel.",
  "entries": [
-  {
-   "sha": "9b7e5e5b0e89b241dafb885c5003bfddf80392c6",
-   "date": "2026-11-30",
-   "title": "Tests: isolate the default data folder per process",
-   "summary": "Le nouveau commit isole le répertoire de données par défaut utilisé par les tests unitaires, en le créant avec un nom incluant le PID du processus et un nonce temporel. Cette modification poursuit les efforts récents d’amélioration de la fiabilité du pipeline de test en évitant les collisions de fichiers entre processus parallèles et en nettoyant les dossiers anciens de façon sécurisée. Désormais chaque processus de test possède son propre répertoire stable, ce qui élimine les interférences précédentes, mais cela n’affecte pas les fonctionnalités de jeu ou les tests DXIL qui restent bloqués."
-  },
   {
    "sha": "75093adf13f9303a5646dbf1697e5b5d67393970",
    "date": "2026-11-30",
@@ -240,6 +234,12 @@
    "date": "2026-11-30",
    "title": "Recompiler: split direct compute programs that use global atomic adds",
    "summary": ""
+  },
+  {
+   "sha": "b9d5b2527db18222c754f5e3c147de495494a4a5",
+   "date": "2026-11-30",
+   "title": "Shaders: offline pipeline builds use the runtime workers' 64 MB stack",
+   "summary": "Le commit augmente la taille de pile des threads qui construisent les pipelines shaders à 64 Mo, en introduisant la constante WORKER_STACK et en l’utilisant partout où des workers sont créés (préparation de lancement, workers PSO, pré‑chargement, corpus de pipelines). Cette modification poursuit les correctifs récents sur les débordements de pile rencontrés lors de mesures offline et aligne la construction offline avec le comportement des workers runtime. Désormais les builds offline ne sont plus limités par la petite pile du thread principal, ce qui devrait éliminer les plantages de débordement de pile ; les autres parties du pipeline restent inchangées."
   }
  ]
 }

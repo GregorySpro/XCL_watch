@@ -1,36 +1,6 @@
 {
- "state": "Après ce changement, le VFS classe correctement tous les chemins testés, y compris ceux avec des « .. » qui restent à la racine du montage, et les tests PLS quota reflètent désormais le quota correct sans échappée hors du montage. Le projet conserve ses 25 tests unitaires verts, les nouveaux tests PE, le décodage vectorisé XMA2 et les tests GPU LOD bias qui passent tous. Les problèmes DXIL et le manque de support AMD restent les principaux obstacles, et la prochaine étape probable demeure la résolution de ces blocages.",
+ "state": "Après ce correctif, le pipeline DXIL gère correctement les conversions d’entiers vers float, les tests unitaires ajoutés passent, et les 25 tests précédents restent verts. Le reste du projet (VFS, recompiler, audio, etc.) continue de fonctionner comme avant. Le blocage principal sur le support complet du DXIL et sur l’implémentation AMD persiste, de même que les rares échecs de tests GPU qui restent à investiguer. La prochaine étape probable reste la finalisation du support DXIL complet et la résolution des problèmes AMD.",
  "entries": [
-  {
-   "sha": "4dec235c7e09e7d170966f937fe290a7d2a2e18c",
-   "date": "2026-11-29",
-   "title": "D3D12.X: keep AMD GPUs awake between a title's submits (XCL_GPU_AWAKE)",
-   "summary": "Le nouveau commit ajoute un mécanisme « GPU awake » qui, sur les GPU AMD RDNA2/3, maintient le GPU actif entre les soumissions de listes de commandes en lançant de petites dispatches de calcul en arrière‑plan. Cette fonctionnalité s’insère dans la série d’optimisations du pipeline et de la gestion du matériel, en ciblant spécifiquement le problème de perte de fréquence de shader qui ralentissait les frames de 20‑30 % sur AMD. Elle ne change rien aux tests unitaires DXIL qui échouent toujours, mais le smoke test continue de passer sans crash et les métriques mémoire restent inchangées. Ainsi, les performances sur AMD devraient s’améliorer, tandis que les artefacts graphiques et la pré‑compilation des shaders restent les blocages ouverts."
-  },
-  {
-   "sha": "ad3666417873f40fdaa51807190ca18467b7709b",
-   "date": "2026-11-29",
-   "title": "xcl run: XCL_RAM_MB caps the RAM the process holds",
-   "summary": "Le nouveau commit introduit la variable d’environnement XCL_RAM_MB qui impose une limite stricte à la taille du working set du processus, avec une option « auto » qui ajuste dynamiquement le plafond pour garder une réserve RAM définie. Cette fonctionnalité s’ajoute à la série d’optimisations récentes (gestion du cache, réveil GPU AMD) en ciblant maintenant la consommation de mémoire système, ce qui devrait réduire les pics de RAM lorsque les titres retail chargent de gros mondes. Elle ne résout pas les artefacts graphiques ni le besoin de pré‑compiler les shaders, mais elle permet de prévenir l’épuisement de la mémoire sur des machines déjà très sollicitées."
-  },
-  {
-   "sha": "e58042aa42a1dc3427d28d576b25002bdb5cbc1d",
-   "date": "2026-11-29",
-   "title": "D3D12.X: translate list #146 enhanced barrier groups into legacy texture transitions",
-   "summary": "Le nouveau commit ajoute la traduction des groupes de barrières améliorées (slot #146) en transitions legacy D3D12_RESOURCE_BARRIER, en mappant les layouts et accès console vers les états PC et en gérant les cas spéciaux (BEGIN_ONLY/END_ONLY, sous‑ressources partielles, UNDEFINED). Cette fonctionnalité s’inscrit dans la série d’optimisations du pipeline et complète le mécanisme d’UAV barrier déjà présent, tout en restant désactivable via XCL_BARRIER_GROUPS=0. Elle permet désormais de faire passer les barrières textures du titre vers le driver sans déclencher d’erreurs D3D12, mais les tests unitaires DXIL restent échoués et les artefacts graphiques ne sont pas encore résolus."
-  },
-  {
-   "sha": "702c2d9d0cc87fc8aea38bc6d35ba423f75a617d",
-   "date": "2026-11-29",
-   "title": "D3D12.X: depth UAV twins on by default, stencil twins copied with the plane",
-   "summary": "Le commit active par défaut la création de « twins » UAV pour les buffers de profondeur et ajoute la copie du twin du plan stencil autour des barrières, alors que précédemment cela était désactivé via XCL_DEPTH_UAV_TWIN. Cette modification s’inscrit dans la suite d’améliorations du traitement des barrières et du cache shader, en complétant la prise en charge du stencil qui posait des erreurs E_INVALIDARG. Désormais les titres qui utilisent des buffers depth‑stencil en UAV ne plantent plus et les copies stencil sont correctement synchronisées, mais les artefacts graphiques restent non résolus."
-  },
-  {
-   "sha": "b129968a3cbda17d8145de9a618c5e048108b7aa",
-   "date": "2026-11-29",
-   "title": "Recompiler: encode direct DXIL with bitcode abbreviations",
-   "summary": ""
-  },
   {
    "sha": "5dd0bdb367f11cdb317adef99b8080c040ac4e74",
    "date": "2026-11-29",
@@ -240,6 +210,36 @@
    "date": "2026-11-30",
    "title": "VFS: a `..` in a console path stops at its mount's root",
    "summary": "Le commit ajoute la fonction `below_mount` qui résout les segments « . » et « .. » à l’intérieur du chemin restant d’un montage, empêchant ainsi qu’un chemin console dépasse la racine du montage. Cette modification s’inscrit dans la série de durcissements du VFS et du chargeur PE, corrigeant un comportement où « G:\\..\\data\\… » pointait hors du dossier du jeu. Désormais les chemins contenant « .. » restent confinés au montage, ce qui rend les classifications de fichiers plus fiables et empêche les fuites de quota PLS. Aucun nouveau blocage n’est introduit, mais la logique de résolution de chemins est maintenant plus stricte."
+  },
+  {
+   "sha": "730fccd165fe51c4ab873b4f898cc540c004a247",
+   "date": "2026-11-30",
+   "title": "Recompiler: a V# with ADD_TID_ENABLE indexes buffers by lane",
+   "summary": "Le nouveau commit corrige la prise en compte du bit ADD_TID_ENABLE dans les V# lorsqu’IDXEN est désactivé, en faisant de chaque lane l’indice de lecture/écriture du buffer. Cette modification s’insère dans la série d’ajustements du recompiler qui affine la gestion des accès mémoire GPU, après les correctifs précédents sur les vecteurs misc et les modificateurs VOP3. Elle permet désormais aux shaders qui utilisent ADD_TID sans IDXEN de lire le bon élément par lane, ce qui était auparavant bloqué (toutes les lanes lisaient l’élément 0). Aucun autre comportement n’est altéré, mais un test GPU reste en échec sur certaines configurations AMD."
+  },
+  {
+   "sha": "56ac81e2b867616d3c4c8e835332536e25b34463",
+   "date": "2026-11-30",
+   "title": "XAudio2: an XMA voice reports no bytes required, as the docs say",
+   "summary": "Le commit ajuste le wrapper de callback XAudio2 pour que les voix XMA renvoient toujours 0 BytesRequired, conformément à la documentation Microsoft. Cette modification s’insère dans la série d’optimisations audio récemment introduites (vectorisation XMA2, tests audio) et corrige un problème de sous‑alimentation perçue par les titres qui se basent sur cette valeur. Désormais les titres qui utilisent des flux XMA ne seront plus incités à soumettre trop de données, tandis que les voix Opus conservent le comptage habituel."
+  },
+  {
+   "sha": "b2fd5f36f779b507ea9941c33f3f8fc9d1598be2",
+   "date": "2026-11-30",
+   "title": "Direct DXIL: convert integer PS inputs to float in v_interp_p2_*",
+   "summary": "Le commit corrige la traduction directe DXIL des entrées de pixel‑shader entières en les convertissant correctement en flottant avant le cast final. Cette modification poursuit les travaux sur le traducteur DXIL (issue #1269) et vient après les multiples ajustements du recompiler et du runtime. Désormais les shaders qui utilisent des entrées UINT ou SINT produisent les bonnes valeurs de couleur, alors que les cas de `v_interp_mov_f32` conservent encore les bits bruts comme prévu."
+  },
+  {
+   "sha": "7ed11d023c1a356a2e3eaad623b53e6fd5544840",
+   "date": "2026-11-30",
+   "title": "TLS: harden take_slot_zero against TEB UAF and stale MOVED entries",
+   "summary": ""
+  },
+  {
+   "sha": "9ad265a6ff53d4844b78932cd099197f9f10da5c",
+   "date": "2026-11-30",
+   "title": "Recompiler: the per-lane form takes f16 converts and products from #1426",
+   "summary": ""
   }
  ]
 }

@@ -1,24 +1,6 @@
 {
- "state": "Après ce changement, le décodage XMA2 est nettement plus rapide sur les CPU AVX2/FMA, les nouveaux tests unitaires passent et aucune régression n’est observée. Le projet conserve les améliorations précédentes : vecteur « misc » du VS fonctionnel, décodage RDNA2 optimisé, callbacks/TLS renforcés, décodage XMA2 élargi et chargeur PE conforme. Les tests DXIL échouent toujours et le support AMD n’est pas encore implémenté, de sorte que la prochaine étape reste la résolution des échecs DXIL et l’ajout du support AMD.",
+ "state": "Après ce changement, les 25 tests unitaires continuent de réussir et les nouveaux tests PE passent également, confirmant que xcl.exe est correctement lié (large‑address‑aware, console, TLS et exception directories présents). Le décodage XMA2 reste vectorisé, le test de course stand‑in fonctionne, et les échecs DXIL ainsi que l’absence de support AMD persistent. La prochaine étape probable reste la résolution des problèmes DXIL et l’ajout du support AMD, maintenant que la stabilité du binaire et du système de fichiers est assurée.",
  "entries": [
-  {
-   "sha": "22d0454949f2573f916154b512e469b36adb38a3",
-   "date": "2026-11-29",
-   "title": "README: update the newer retail game's status, what works and limits",
-   "summary": "Le commit met à jour le tableau d’état du jeu le plus récent testé. Il indique que le monde 3D se charge et s’affiche (avec des artefacts) à environ 5 fps sur RTX 5090, mais que les shaders doivent être pré‑compilés et que les GPU AMD requièrent la branche amd‑dev. Cette modification poursuit la série d’évaluations de compatibilité des jeux, remplaçant l’estimation vague de 60 % par une description plus précise et en soulignant les nouvelles exigences. Elle montre que le projet peut désormais afficher le monde 3D d’un titre retail, mais reste bloqué par les artefacts graphiques et la nécessité de pré‑compilation."
-  },
-  {
-   "sha": "b94adbe4817fa8ca4035e10d7bc7f6d37365f610",
-   "date": "2026-11-29",
-   "title": "Update README.md",
-   "summary": "Le commit ne fait qu’une petite modification du tableau du README : il retire la mention de la pré‑compilation des shaders et précise que les artefacts graphiques sont « some » plutôt que « with graphical artifacts ». Cette retouche poursuit la mise à jour de la documentation du dernier titre retail, en simplifiant la description après les récents travaux d’optimisation du cache et de stabilisation du rendu. Elle ne change rien au code ; le projet reste dans le même état fonctionnel, avec le même niveau de performance (~5 fps) et les mêmes limitations sur AMD."
-  },
-  {
-   "sha": "b38197ae60974cf5f280e8dfffc4ce554e815590",
-   "date": "2026-11-29",
-   "title": "Scripts: apply smoke overrides to the same child environment",
-   "summary": "Le commit ajuste le script de smoke test pour injecter les quatre variables d’environnement (`XCL_PREPARE`, `XCL_NETWORK`, `XCL_RUN_SECONDS`, `XCL_ACTIVITY`) directement dans le snapshot de l’environnement du processus enfant, garantissant que les valeurs du processus appelant restent inchangées. Cette modification poursuit la série d’ajustements du script de smoke (voir 3ad7e45/c00ec72) en résolvant le problème où les overrides du parent pouvaient être écrasés ou perdus. Désormais les tests de smoke utilisent les paramètres attendus même si le parent définit des valeurs conflictuelles, mais le lancement réel du titre retail, la préparation des shaders et le trafic réseau restent non testés."
-  },
   {
    "sha": "efcc2855898a90ddef94f863604458c2135c008f",
    "date": "2026-11-29",
@@ -240,6 +222,24 @@
    "date": "2026-11-30",
    "title": "XAudio2: vectorize XMA2 ImdctPlan::imdct_half with runtime AVX2+FMA",
    "summary": "Le commit vectorise l’étape `imdct_half` du décodage XMA2 en ajoutant une implémentation AVX2+FMA détectée à l’exécution, tout en conservant le code scalaire comme fallback. Cette amélioration s’inscrit dans la série d’optimisations audio (XAudio2) déjà amorcée par les correctifs de décodage XMA2 et de gestion des canaux, et vient compléter les précédents travaux sur le recompiler et le runtime. Désormais le décodage XMA2 gagne jusqu’à ≈ 6× de vitesse sur les processeurs compatibles, mais le reste du pipeline (DXIL, support AMD) reste inchangé."
+  },
+  {
+   "sha": "a41c75afec1310302f0bbacd33f6b451aa3aedf8",
+   "date": "2026-11-30",
+   "title": "Tests: the stand-in race test keeps the let-go pipeline on its thread",
+   "summary": "Le commit corrige le test de concurrence « standin » en conservant le pipeline libéré par la fonction let_go sur le même thread, puis en le libérant explicitement dans le test. Cette modification s’inscrit dans la série de durcissements du runtime et des tests, suite aux récents correctifs de callbacks et de gestion de ressources. Elle ne change aucun comportement du runtime lui‑même, mais rend le test fiable (passage de 0/15 à 7/7 succès). Le projet continue d’avancer sur le décodage XMA2 et les shaders, mais les échecs DXIL et le support AMD restent non résolus."
+  },
+  {
+   "sha": "953764d91281c8004b4d2e325bd729009be1ff6d",
+   "date": "2026-11-30",
+   "title": "Tests: expand pls_quota integration tests for disk free space and file attributes hooks",
+   "summary": "Le nouveau PR ajoute de nombreux tests d’intégration autour des hooks natifs du système de fichiers : il vérifie que `GetDiskFreeSpaceW/A` fonctionne sur les alias de volume, que `GetFileAttributesW/A` et `GetFileAttributesExW` renvoient les attributs et les tailles correctes pour des fichiers existants (y compris des chemins Unicode), et que les appels sur des chemins inexistants renvoient `INVALID_FILE_ATTRIBUTES` avec l’erreur `ERROR_FILE_NOT_FOUND`. Cette extension s’inscrit dans la série de durcissements du runtime et du chargeur PE, en augmentant la couverture des comportements de PLS‑quota. Elle ne débloque pas de nouvelles fonctionnalités de jeu, mais confirme que la couche d’abstraction du système de fichiers se comporte comme Windows, réduisant ainsi le risque d’échecs liés aux appels API de disque et de fichiers."
+  },
+  {
+   "sha": "07eec51eff01c95c8e0a324107a24cdd73c3f7a2",
+   "date": "2026-11-30",
+   "title": "Tests: expand low_va integration tests for PE header and directory invariants",
+   "summary": "Le nouveau commit ajoute plusieurs tests d’intégrité du binaire xcl.exe, vérifiant que l’exécutable est marqué « large address aware », utilise le sous‑système console et possède des répertoires TLS et d’exception non vides. Cette extension s’inscrit dans la continuité des récents tests d’intégration (disque, attributs, course stand‑in) en renforçant les invariants du PE, sans toucher au code fonctionnel. Elle ne résout pas les problèmes DXIL ni le support AMD, mais garantit que le binaire respecte désormais les exigences de chargement et de dé‑déroulement d’exceptions sur x64."
   }
  ]
 }

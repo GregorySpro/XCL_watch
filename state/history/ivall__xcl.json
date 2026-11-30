@@ -1,12 +1,6 @@
 {
- "state": "Après l’ajout, le recompiler gère correctement les IMAGE_STORE D16 pour les textures SINT, comme le prouve le nouveau test GPU qui passe sur RTX 5080. Tous les tests précédents (VFS, kernelx, pipeline DXIL, workers) restent verts, le mécanisme de fallback XAsync/XAccessibility continue de fonctionner, et aucune régression n’est observée dans les builds debug ou release. Il reste à valider ce correctif sur les GPU AMD/Intel et à vérifier son interaction avec les optimisations DXIL en cours, avant d’étendre les tests de compatibilité runtime aux autres plateformes.",
+ "state": "Le cœur du projet XCL reste inchangé : le recompiler gère toujours correctement les IMAGE_STORE D16 pour les textures SINT, les tests VFS, kernelx, pipeline DXIL et workers sont verts, et le fallback XAsync/XAccessibility fonctionne. Le nouveau workflow Discord‑mirror est maintenant présent et, dès que les secrets webhook sont configurés, il publiera automatiquement les entrées du `queue.json` sur les canaux #nvidia-prs, #amd-prs, #any-prs et #ready-to-merge. Les parties fonctionnelles restent les mêmes, il reste à valider le bon fonctionnement du script sur les branches de feed et à surveiller qu’aucune régression n’apparaisse dans les builds CI suite à l’ajout du job. La prochaine étape probable sera de configurer les webhooks et de vérifier que les messages Discord reflètent correctement les changements de la file de test, avant de se concentrer à nouveau sur la validation du correcti",
  "entries": [
-  {
-   "sha": "38ead5c7af40b29eaf44918fa0805852756f6b77",
-   "date": "2026-11-30",
-   "title": "Recompiler: pixel comparison samples apply their LOD bias",
-   "summary": "Le nouveau commit ajoute la prise en compte du biais de LOD dans les échantillonnages de comparaison de pixel‑shaders. Il implémente une fonction `sample_cmp_grad` qui calcule les dérivées de coordonnées, les ajuste par `exp2(bias)` et effectue un `SampleCmp` par pixel du quad, puis sélectionne le résultat correct. Cette modification poursuit les récents travaux d’ajustement du recompiler (gestion des vecteurs misc, corrections de dérivées) et complète le support des opérations de comparaison d’échantillonnage. Désormais les shaders qui utilisent `image_sample_c_b*` appliquent correctement le biais de LOD, ce qui était auparavant ignoré, tandis que le reste du pipeline reste inchangé."
-  },
   {
    "sha": "45ebed1005ac3260a034c296b226f7cfffab1719",
    "date": "2026-11-30",
@@ -240,6 +234,12 @@
    "date": "2026-11-30",
    "title": "Recompiler: align S_LOAD address components before addition",
    "summary": ""
+  },
+  {
+   "sha": "86e86fcb33f94fa5d0c809d9b50af7b84bf49cce",
+   "date": "2026-11-30",
+   "title": "Scripts: mirror the testing feed into Discord from GitHub Actions",
+   "summary": "Le nouveau commit ajoute un système d’automatisation GitHub Actions qui synchronise le fil de test du projet avec plusieurs canaux Discord via un script dédié. Cette mise à jour poursuit le chantier d’infrastructure autour du CI en remplaçant le bot local par une solution intégrée, éliminant la dépendance à une machine personnelle. Désormais les PR en file d’attente sont publiées, mises à jour ou retirées automatiquement sur Discord, ce qui améliore la visibilité du statut des tests. Aucun impact direct sur le moteur de recompiler ou les correctifs GPU n’est introduit, mais la visibilité accrue pourra accélérer le feedback sur les futures régressions."
   }
  ]
 }

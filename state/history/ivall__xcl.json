@@ -2,12 +2,6 @@
  "state": "Après ce changement, le VFS continue de se comporter comme le système Windows natif et le pipeline DXIL convertit correctement les entiers en flottants. Les accès LDS restent bornés et le test GPU sur RTX 5070 Ti réussit. Le nouveau support de pile de 64 Mo évite les overflow lors des builds offline et des mesures PSO, renforçant la stabilité du processus de pré‑compilation. Le support complet du DXIL (parties AMD) et la validation sur GPU AMD/Intel restent à investiguer, tout comme les rares échecs de tests GPU précédents. La prochaine étape probable reste la finalisation du support DXIL complet et la validation du flux de préparation sur l’ensemble des titres, en incluant des GPU AMD/Intel.",
  "entries": [
   {
-   "sha": "75093adf13f9303a5646dbf1697e5b5d67393970",
-   "date": "2026-11-30",
-   "title": "XGameRuntime: XTaskQueueIsEmpty counts delayed callbacks not yet due",
-   "summary": "Le commit corrige XTaskQueueIsEmpty pour qu’il prenne en compte les callbacks différés encore en attente dans le timer heap. Cette modification s’inscrit dans la série de durcissements du runtime XGameRuntime, suite aux précédents correctifs de gestion des ports et de la robustesse du VFS. Désormais les titres qui attendent la fin de tous les timers ne s’interrompent plus prématurément, mais les tests DXIL restent toujours en échec et le support AMD n’est pas encore présent."
-  },
-  {
    "sha": "d2067befbf9d8bfd80b62db289de7d77a0ce5b72",
    "date": "2026-11-30",
    "title": "XGameRuntime: unregistering an association callback cancels it",
@@ -240,6 +234,12 @@
    "date": "2026-11-30",
    "title": "Shaders: offline pipeline builds use the runtime workers' 64 MB stack",
    "summary": "Le commit augmente la taille de pile des threads qui construisent les pipelines shaders à 64 Mo, en introduisant la constante WORKER_STACK et en l’utilisant partout où des workers sont créés (préparation de lancement, workers PSO, pré‑chargement, corpus de pipelines). Cette modification poursuit les correctifs récents sur les débordements de pile rencontrés lors de mesures offline et aligne la construction offline avec le comportement des workers runtime. Désormais les builds offline ne sont plus limités par la petite pile du thread principal, ce qui devrait éliminer les plantages de débordement de pile ; les autres parties du pipeline restent inchangées."
+  },
+  {
+   "sha": "1183cd4379bfe00faca8b837d7e69da08cb26f03",
+   "date": "2026-11-30",
+   "title": "Recompiler: direct PS compares skip the per-quad mask where no helper bit is read",
+   "summary": ""
   }
  ]
 }

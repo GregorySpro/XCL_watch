@@ -1,24 +1,6 @@
 {
- "state": "Après ce correctif, le pipeline DXIL gère correctement les conversions d’entiers vers float, les tests unitaires ajoutés passent, et les 25 tests précédents restent verts. Le reste du projet (VFS, recompiler, audio, etc.) continue de fonctionner comme avant. Le blocage principal sur le support complet du DXIL et sur l’implémentation AMD persiste, de même que les rares échecs de tests GPU qui restent à investiguer. La prochaine étape probable reste la finalisation du support DXIL complet et la résolution des problèmes AMD.",
+ "state": "Après ce changement, le pipeline DXIL continue de gérer correctement les conversions d’entiers vers float et les tests unitaires restent verts. Le nouveau comportement de préparation évite la double compilation du « whole » et ne crée les pièces que si nécessaire, ce qui diminue le temps de démarrage et le nombre de fichiers .pso générés. Les problèmes persistants restent le support complet du DXIL (notamment les parties AMD) et les rares échecs de tests GPU, qui devront encore être investigués. La prochaine étape probable reste la finalisation du support DXIL complet et la validation du nouveau flux de préparation sur l’ensemble des titres.",
  "entries": [
-  {
-   "sha": "5b0d5fa3d65d9aa61567f8603154d818a9307846",
-   "date": "2026-11-29",
-   "title": "Recompiler: fold constant CFG terminators and recompute live DXIL flags",
-   "summary": "Le nouveau commit améliore le recompiler DXIL en pliant les terminaux de CFG constants et en recalculant les drapeaux de fonctionnalités vivantes. Il corrige notamment la perte de drapeaux pour les atomiques 64 bits et élimine les phi inutiles après le pliage, ce qui poursuit la série d’optimisations du CFG entamée précédemment. Désormais les shaders qui ne contiennent plus d’instructions liées aux doubles, aux atomes 64 bits ou aux chargements UAV voient leurs drapeaux correspondants retirés, évitant les rejets du validateur. Le reste du pipeline reste inchangé, les tests DXIL restent en échec et les artefacts graphiques persistent."
-  },
-  {
-   "sha": "8c9e83feb053ca64e485c5e85070b668211636a0",
-   "date": "2026-11-29",
-   "title": "Recompiler: compact form also for branch-heavy programs of 2000+ blocks",
-   "summary": "Le nouveau commit étend le mode compact du recompiler DXIL aux programmes très ramifiés, en abaissant le seuil à 10 000 instructions ou 2 000 blocs atteignables. Cette évolution poursuit la série d’optimisations du recompiler qui avait déjà corrigé le calcul des VGPR et la gestion des extensions double, et elle débloque la génération de DXIL compact pour de gros shaders compute qui auparavant restaient en forme « plain », réduisant drastiquement la taille du bytecode et le temps de compilation driver. Le reste du pipeline (twins depth‑stencil, GPU‑awake AMD, correct DXIL flags) reste inchangé, et les tests DXIL continuent d’échouer pour d’autres raisons."
-  },
-  {
-   "sha": "c9b037847b22ef23eb7273c77634c7b5dd885b6c",
-   "date": "2026-11-29",
-   "title": "Recompiler: fix trivial phi collapse, 0-pred phis, and chains in recomp::ssa",
-   "summary": "Le commit corrige quatre bugs de construction SSA dans le recompiler, notamment la mauvaise gestion des phi triviales, des phi à zéro prédicteur et des chaînes de phi, ainsi que le retour erroné lors du collapse. Ces correctifs s’inscrivent dans la série d’optimisations du recompiler qui avait déjà introduit le compactage des shaders très ramifiés et la gestion du VG VGPR. Désormais le SSA est plus fiable, ce qui devrait réduire les échecs liés aux vérifications `resolve_value(v)` et aux phi mal résolus, mais l’impact sur les tests DXIL reste à confirmer."
-  },
   {
    "sha": "640a8e0e0932a831f44a5b95bd7f42ffb4ba7641",
    "date": "2026-11-29",
@@ -239,6 +221,24 @@
    "sha": "cfb9753a8cbf5517ee36914b7041cb62b4a97582",
    "date": "2026-11-30",
    "title": "Console CPU instructions: leave CLWB intact while single stepping",
+   "summary": ""
+  },
+  {
+   "sha": "eb55e8fa94df49bec8231d541b958f1e5419c807",
+   "date": "2026-11-30",
+   "title": "Shaders: startup preparation builds a split program's whole, not its chain",
+   "summary": "Le nouveau commit modifie la phase de démarrage : au lieu de compiler deux fois le DXIL complet d’un programme découpé (et ses morceaux), le runtime ne construit plus que le blob complet, les pièces ne sont générées que si le blob entier échoue. Cette évolution poursuit la série d’optimisations du pipeline DXIL (corrigé précédemment les conversions d’entiers, les tests de split) et élimine un gaspillage de temps de compilation identifié dans les mesures de démarrage. Désormais le premier processus de pré‑compilation crée uniquement le blob ABI complet, ce qui réduit le temps de préparation et laisse le cache driver plus propre ; les tests GPU restent à valider pour les cas où le blob complet serait rejeté."
+  },
+  {
+   "sha": "5b025c531b7b244509fb7db83bab162801e576be",
+   "date": "2026-11-30",
+   "title": "D3D12.X: leave releases made inside a list Reset to the late-release thread",
+   "summary": ""
+  },
+  {
+   "sha": "f97120dc196ca05e7f47e919d3675f7d5a2b478a",
+   "date": "2026-11-30",
+   "title": "D3D12.X: clamp root argument writes to the target parameter's size",
    "summary": ""
   }
  ]

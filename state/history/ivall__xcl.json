@@ -1,48 +1,6 @@
 {
- "state": "Après ce changement, le VFS continue de se comporter comme le système Windows natif et le pipeline DXIL convertit correctement les entiers en flottants. Les accès LDS restent bornés et le test GPU sur RTX 5070 Ti réussit. Le nouveau support de pile de 64 Mo évite les overflow lors des builds offline et des mesures PSO, renforçant la stabilité du processus de pré‑compilation. Le support complet du DXIL (parties AMD) et la validation sur GPU AMD/Intel restent à investiguer, tout comme les rares échecs de tests GPU précédents. La prochaine étape probable reste la finalisation du support DXIL complet et la validation du flux de préparation sur l’ensemble des titres, en incluant des GPU AMD/Intel.",
+ "state": "Après ce changement, le VFS continue de se comporter comme le système Windows natif, le pipeline DXIL convertit correctement les entiers en flottants et les accès LDS restent bornés. La pile des workers est toujours de 64 Mo, évitant les overflow en pré‑compilation. Les nouvelles coupes d’IR réduisent significativement la taille du DXIL et le temps de compilation sur RTX 5070 Ti, comme le montre le benchmark (30 s → 6 s). Les tests restent verts sur NVIDIA, mais le support complet du DXIL (AMD/Intel) et les rares échecs de tests GPU antérieurs restent à investiguer. La prochaine étape probable sera de valider ces optimisations sur du matériel AMD/Intel et d’intégrer le support complet du DXIL AMD.",
  "entries": [
-  {
-   "sha": "d2067befbf9d8bfd80b62db289de7d77a0ce5b72",
-   "date": "2026-11-30",
-   "title": "XGameRuntime: unregistering an association callback cancels it",
-   "summary": "Le nouveau commit renforce la gestion des callbacks d’association de périphériques en suivant leur état (Queued, Running, Done) et en les annulant lorsqu’ils sont désinscrits. Cette amélioration poursuit la série de durcissements du runtime XGameRuntime, notamment après la correction du comptage des callbacks différés. Désormais, un appel désinscrit ne s’exécutera plus, même s’il était déjà en file d’attente, et l’option `wait` permet d’attendre la fin d’un callback en cours. Cela élimine le risque de libérer le contexte du titre trop tôt, mais les tests DXIL et le support AMD restent inchangés."
-  },
-  {
-   "sha": "cb8024684c7babcb0569ecda2217a54b8bedafb1",
-   "date": "2026-11-30",
-   "title": "Shaders: resolve deep DXIL SSA joins without recursion",
-   "summary": "Le nouveau commit refait la lecture des valeurs SSA dans le DXIL direct en remplaçant la récursion par une pile explicite pour gérer les joins profonds. Cette amélioration poursuit les optimisations du recompiler, éliminant le débordement de pile qui pouvait survenir avec des chaînes de 8 192 joins. Désormais le lecteur SSA supporte des graphes de contrôle très profonds sans plantage, bien que les tests DXIL restants restent à résoudre."
-  },
-  {
-   "sha": "fdc00d258050ae14ebfe5517c8b88994ef5d025b",
-   "date": "2026-11-30",
-   "title": "XAudio2: an XMA voice keeps the decoder's channels beyond 8",
-   "summary": "Le commit corrige la limitation du décodage XMA2 qui forçait les voix à 8 canaux en élargissant le clamp de `pcm16_for_rate` à 1‑64 canaux, conformément à la capacité maximale d’XAudio2. Cette modification s’inscrit dans la série d’améliorations du runtime audio, suivant les correctifs précédents sur le task‑queue et le VFS, et débloque la lecture correcte des voix XMA2 à 9‑16 canaux. Désormais les voix conservent le nombre de canaux du décodeur, évitant les dérives de spatialisation et les durées de lecture erronées, bien que les voix silencieuses et Opus restent limitées à 8 canaux."
-  },
-  {
-   "sha": "7f77c4428d8a9bdcaa21c5755d83a544b92d6794",
-   "date": "2026-11-30",
-   "title": "XGameRuntime: a task queue's termination callback runs on its completion port",
-   "summary": "Le commit corrige le comportement de XTaskQueueTerminate en faisant que le callback de terminaison soit envoyé au port de complétion associé lorsqu’on utilise `wait = false`. Cette modification poursuit les récents durcissements du runtime XGameRuntime (voir les correctifs du 30‑11‑2026 sur le comptage des callbacks et l’annulation des associations). Désormais les titres qui gèrent manuellement leur port de complétion recevront le callback sur le thread attendu, ce qui élimine un risque de dead‑lock ou d’accès concurrent non prévu. Le reste du pipeline (DX → DXIL, audio, VFS, recompiler) reste inchangé."
-  },
-  {
-   "sha": "2bfb6d1a586b1eb57d3d11acd7e2ccd9839580f5",
-   "date": "2026-11-30",
-   "title": "kernelx: GetThreadName/SetThreadName set the Win32 error of NT failures",
-   "summary": "Le commit améliore la traduction des échecs NT de SetThreadName/GetThreadName en erreurs Win32 correctes, en ajoutant le mapping via RtlNtStatusToDosError. Cette correction suit les récents durcissements du runtime XGameRuntime (gestion des callbacks et des ports) en affinant la propagation des erreurs système. Désormais les appels avec un handle invalide renvoient ERROR_INVALID_HANDLE au lieu d’ERROR_INVALID_PARAMETER, ce qui rend le comportement plus conforme aux attentes Windows. Le reste du projet reste inchangé : les tests DX DXIL, le support AMD et les limites audio sont toujours en cours."
-  },
-  {
-   "sha": "1c5acde4dc3a8eba8027dd99427664c02093c140",
-   "date": "2026-11-30",
-   "title": "XAudio2: retain incomplete XMA frame continuations",
-   "summary": "Le commit corrige la gestion des continuations incomplètes des trames XMA2 en les conservant dans le réservoir de bits lorsqu’elles ne tiennent pas dans le paquet courant, au lieu de les décoder partiellement. Cette amélioration poursuit les récents durcissements du runtime audio (élargissement des canaux XMA) et résout le blocage XCL‑BT‑017. Désormais les flux XMA2 peuvent être décodés correctement même avec des paquets fragmentés, mais cela ne touche pas les problèmes DX I L ou le support AMD qui restent ouverts."
-  },
-  {
-   "sha": "22a5895cea9b31e5da32311b15a4c987f193fe00",
-   "date": "2026-11-30",
-   "title": "PE loader: thread callbacks wait for a DLL to be initialised",
-   "summary": "Le nouveau commit modifie le chargeur PE pour que les callbacks TLS des modules ne soient invoqués que lorsque le module DLL est réellement initialisé, imitant le comportement du chargeur Windows. Cette correction s’inscrit dans la série de durcissements du runtime XGameRuntime, en éliminant les plantages DEP qui pouvaient survenir lors de chargements concurrents. Désormais les DLL en cours de mapping ne reçoivent plus de callbacks thread, ce qui évite les accès à du code non exécutable et les erreurs d’initialisation. Les tests unitaires confirment que les callbacks ne s’exécutent que pour les modules prêts, sans introduire de régression visible."
-  },
   {
    "sha": "a2b4c7c1a352b101153c1052eae4646745f69c9a",
    "date": "2026-11-30",
@@ -239,6 +197,48 @@
    "sha": "1183cd4379bfe00faca8b837d7e69da08cb26f03",
    "date": "2026-11-30",
    "title": "Recompiler: direct PS compares skip the per-quad mask where no helper bit is read",
+   "summary": ""
+  },
+  {
+   "sha": "f80cc557c3a03f5d8ab7ff3c3eb2424af02ff16f",
+   "date": "2026-11-29",
+   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
+   "summary": "Le commit introduit cinq optimisations du DXIL pour les shaders compute et mesh, dont la suppression des sondes xcl_rodata quand le programme ne contient pas d’instruction s_getpc_b64. Cette réduction s’inscrit dans la série de coupes d’IR DXIL déjà engagée (direct PS cuts, mask elision, etc.) et vise à alléger la taille du DXIL et le temps de compilation NVIDIA. Le résultat est un DXIL plus compact et une compilation jusqu’à 20 fois plus rapide sur les tests, sans impact fonctionnel pour les shaders ne nécessitant pas de rodata. Les parties non‑testées restent les GPU AMD/Intel, qui pourraient encore révéler des régressions."
+  },
+  {
+   "sha": "644b51888c19cdb641f3603d6bc38853fd7cc449",
+   "date": "2026-11-29",
+   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
+   "summary": ""
+  },
+  {
+   "sha": "b5973e3e74f064d5d2919b7b9f6559c522af7581",
+   "date": "2026-11-29",
+   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
+   "summary": ""
+  },
+  {
+   "sha": "b3569d68ef72341b6a9239e0185f6595ad9de08b",
+   "date": "2026-11-29",
+   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
+   "summary": ""
+  },
+  {
+   "sha": "08632cf6835fe310af9a0faed36faff1525a035f",
+   "date": "2026-11-30",
+   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
+   "summary": ""
+  },
+  {
+   "sha": "4250e761cba7cf91472a08bab7f4fdbc4d7e890b",
+   "date": "2026-11-30",
+   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
+   "summary": ""
+  },
+  {
+   "sha": "d52ff48caade1f5350d513bfffd370396dadfeb6",
+   "date": "2026-11-30",
+   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
    "summary": ""
   }
  ]

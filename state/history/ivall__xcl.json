@@ -2,12 +2,6 @@
  "state": "Après ce correctif, le pipeline DXIL gère correctement les conversions d’entiers vers float, les tests unitaires ajoutés passent, et les 25 tests précédents restent verts. Le reste du projet (VFS, recompiler, audio, etc.) continue de fonctionner comme avant. Le blocage principal sur le support complet du DXIL et sur l’implémentation AMD persiste, de même que les rares échecs de tests GPU qui restent à investiguer. La prochaine étape probable reste la finalisation du support DXIL complet et la résolution des problèmes AMD.",
  "entries": [
   {
-   "sha": "5dd0bdb367f11cdb317adef99b8080c040ac4e74",
-   "date": "2026-11-29",
-   "title": "Recompiler: early-exit-safe multi-wave s_barrier in direct DXIL",
-   "summary": "Le nouveau commit introduit un mécanisme de barrière multi‑wave « early‑exit‑safe » dans le traducteur DXIL direct, évitant que les vagues qui quittent prématurément bloquent les autres. Cette amélioration s’inscrit dans la suite d’optimisations du recompiler qui vise à remplacer les fallback HLSL + DXC par une implémentation native fiable. Désormais les programmes compute et mesh contenant `s_barrier` peuvent s’exécuter sans risque de blocage, notamment sur les GPU NVIDIA, tandis que les tests existants restent à vérifier pour confirmer l’absence de régressions."
-  },
-  {
    "sha": "702fd1ffa69c1922ab0a537433f7947f21b05e94",
    "date": "2026-11-29",
    "title": "Recompiler: fix Direct DXIL live double-ext scan and movrel VGPR range",
@@ -239,6 +233,12 @@
    "sha": "9ad265a6ff53d4844b78932cd099197f9f10da5c",
    "date": "2026-11-30",
    "title": "Recompiler: the per-lane form takes f16 converts and products from #1426",
+   "summary": ""
+  },
+  {
+   "sha": "a7980178a81e27225ac01dffc4f900f63a09afb3",
+   "date": "2026-11-30",
+   "title": "D3D12.X: a 3-D texture XG cannot size is taken at its texels' bytes",
    "summary": ""
   }
  ]

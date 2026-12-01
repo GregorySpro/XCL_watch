@@ -1,12 +1,6 @@
 {
- "state": "Après l’intégration du guard DXC, le recompilateur continue de gérer les spills SGPR/VGPR pour les shaders wave32/64 et les tests unitaires restent verts. Le VFS conserve la prise en charge des whiteouts et le mécanisme de priorité de résidence est toujours présent mais désactivé par défaut. Le nouveau guard empêche les comptages invalides d’atteindre le GPU, résolvant les crashes sous Wine et les hangs sur Linux, mais son impact sur la charge mémoire et les performances reste à évaluer. La prochaine étape probable sera d’activer la priorité de résidence par défaut, d’ajouter des tests de charge mémoire et de mesurer l’influence du guard DXC sur les cartes à faible VRAM et sur les GPU haut de gamme.",
+ "state": "Le projet continue de fonctionner comme décrit dans l’état connu : le guard DXC empêche les comptages invalides, les spills SGPR/VGPR sont gérés pour wave32/64, le VFS préserve les whiteouts et la priorité de résidence est implémentée mais désactivée par défaut. Les tests unitaires restent verts et les correctifs récents (NodeMask clamp, fence flag stripping, spill slot support, indirect guard compilation) sont en place. La suppression de l’image du README n’affecte aucune partie du code ; la prochaine étape reste l’activation par défaut de la priorité de résidence et l’évaluation de l’impact mémoire du guard DXC.",
  "entries": [
-  {
-   "sha": "5b025c531b7b244509fb7db83bab162801e576be",
-   "date": "2026-11-30",
-   "title": "D3D12.X: leave releases made inside a list Reset to the late-release thread",
-   "summary": ""
-  },
   {
    "sha": "f97120dc196ca05e7f47e919d3675f7d5a2b478a",
    "date": "2026-11-30",
@@ -240,6 +234,12 @@
    "date": "2026-12-01",
    "title": "D3D12.X: compile the indirect guard with DXC, and guard split chains",
    "summary": "Le nouveau commit compile le garde‑ExecuteIndirect avec DXC et l’intègre dans les chaînes de dispatch split, corrigeant ainsi l’échec de compilation sous Wine qui faisait passer des comptages hors limites au GPU et provoquait des plantages. Cette modification poursuit le chantier de fiabilisation du backend D3D12.X amorcé par les correctifs de priorité de résidence et de gestion des états, en ajoutant une protection concrète contre les erreurs d’ExecuteIndirect. Désormais les programmes indirects sont correctement vérifiés et les chaînes split lisent les commandes uniquement après que le slicer les a écrites, ce qui élimine les hangs observés sur RADV et les crashes sous Wine. Il reste à mesurer l’impact de ce garde sur les performances et à valider son comportement sur l’ensemble des cartes."
+  },
+  {
+   "sha": "f07e426dade72aa7112cf6bfe08ca6f6ff5a9d5c",
+   "date": "2026-12-01",
+   "title": "Update README.md",
+   "summary": "Le commit supprime l’image de statut et le bloc HTML du README, ne conservant que le tableau des jeux. Cette modification poursuit le chantier de nettoyage de la documentation après les récents correctifs du recompilateur et du backend D3D12.X, sans toucher au code. Elle ne change rien aux fonctionnalités : les jeux listés restent dans le même état, et les améliorations précédentes (guard DXC, gestion de la mémoire, spill handling) restent effectives. Aucun nouveau blocage n’est introduit, mais la visibilité du progrès via l’image disparait."
   }
  ]
 }

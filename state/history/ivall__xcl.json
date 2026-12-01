@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le recompilateur gère correctement les spills SGPR vers les lanes VGPR pour les shaders graphiques wave32 ainsi que wave64, et les tests unitaires couvrant ces scénarios passent. Le VFS reste stable avec le staging des écritures et la préservation des whiteouts. Les autres composants (pipeline DXIL, workflow Discord‑mirror, filtres de fence) continuent de fonctionner. Il reste à valider les tests de performance sur RTX 4090 et à surveiller d’éventuelles régressions CI, notamment sur les chemins de fallback HLSL/DXIL en présence de CFG non uniformes.",
+ "state": "Après ce changement, le recompilateur continue de gérer correctement les spills SGPR/VGPR pour les shaders graphiques wave32 et wave64, et les tests unitaires associés passent. Le VFS reste stable avec la préservation des whiteouts. Le nouveau mécanisme de priorité de résidence est intégré dans D3D12.X ; les tas de rendu reçoivent la priorité HIGH lorsqu’ils sont créés, mais la fonctionnalité est désactivée par défaut (XCL_RESIDENCY_PRIORITY=0). Il reste à activer et mesurer l’impact sur les cartes à faible VRAM (ex. 8 Go), à valider les performances sur RTX 4090 et à surveiller d’éventuelles régressions CI liées aux chemins de fallback HLSL/DXIL. La prochaine étape probable sera d’activer la priorité par défaut et d’ajouter des tests de charge mémoire.",
  "entries": [
-  {
-   "sha": "cfb9753a8cbf5517ee36914b7041cb62b4a97582",
-   "date": "2026-11-30",
-   "title": "Console CPU instructions: leave CLWB intact while single stepping",
-   "summary": ""
-  },
   {
    "sha": "eb55e8fa94df49bec8231d541b958f1e5419c807",
    "date": "2026-11-30",
@@ -240,6 +234,12 @@
    "date": "2026-12-01",
    "title": "Recompiler: preserve wave32 graphics v_writelane spill slots in partial waves",
    "summary": "Le nouveau commit étend la prise en charge des spill slots `v_writelane_b32`/`v_readlane_b32` aux shaders graphiques wave32, en ajoutant une analyse sensible à la taille d’onde et en masquant correctement les lanes partielles. Cela poursuit le chantier de fiabilisation du recompilateur amorcé par les correctifs wave64 et les précédents ajustements de masques PS, en comblant le dernier cas où les shaders console wave32 perdaient leurs spills sur PC. Désormais les shaders vertex et pixel wave32 conservent leurs slots de spill et le fallback HLSL/DXIL s’enclenche correctement, même si les parties restantes (ex. gestion de certains CFG non uniformes) restent incertaines."
+  },
+  {
+   "sha": "b2b1f109d27e746a62ec95b04dd1f9924452e682",
+   "date": "2026-12-01",
+   "title": "D3D12.X: XCL's render-target arenas and window pools get a residency priority",
+   "summary": "Le commit ajoute la gestion de priorité de résidence aux tas utilisés par le rendu (arenas, pools de fenêtres) dans le backend D3D12.X. Il s’inscrit dans la suite d’améliorations du gestionnaire de mémoire vidéo, après les correctifs de spill et de VFS, en donnant un indice « HIGH » aux tas contenant des cibles de rendu ou des profondeurs, afin d’éviter qu’ils soient évincés avant les textures. Désormais les allocations critiques de rendu sont marquées pour rester résidentes, mais les priorités restent désactivées par défaut et aucune éviction supplémentaire n’est implémentée."
   }
  ]
 }

@@ -1,18 +1,6 @@
 {
- "state": "Après ce changement, le recompilateur gère correctement les masques PS pour les shaders wave32, éliminant le risque de tuer des SGPR voisins de façon erronée. Le reste du projet demeure inchangé : le VFS, le recompiler, le pipeline DXIL et le workflow Discord‑mirror continuent de fonctionner, les tests unitaires passent et les drapeaux de fence sont toujours filtrés. Les points bloquants restent la validation du script Discord sur les branches de feed et les tests réels de `XCL_DUMP_ON`. La prochaine étape probable sera de lancer les tests de performance sur RTX 4090 pour confirmer la résolution de la régression et de surveiller les builds CI pour d’éventuelles nouvelles régressions.",
+ "state": "Après ce changement, le recompilateur gère correctement les spills SGPR vers les lanes VGPR pour les shaders graphiques wave32 ainsi que wave64, et les tests unitaires couvrant ces scénarios passent. Le VFS reste stable avec le staging des écritures et la préservation des whiteouts. Les autres composants (pipeline DXIL, workflow Discord‑mirror, filtres de fence) continuent de fonctionner. Il reste à valider les tests de performance sur RTX 4090 et à surveiller d’éventuelles régressions CI, notamment sur les chemins de fallback HLSL/DXIL en présence de CFG non uniformes.",
  "entries": [
-  {
-   "sha": "9ad265a6ff53d4844b78932cd099197f9f10da5c",
-   "date": "2026-11-30",
-   "title": "Recompiler: the per-lane form takes f16 converts and products from #1426",
-   "summary": ""
-  },
-  {
-   "sha": "a7980178a81e27225ac01dffc4f900f63a09afb3",
-   "date": "2026-11-30",
-   "title": "D3D12.X: a 3-D texture XG cannot size is taken at its texels' bytes",
-   "summary": ""
-  },
   {
    "sha": "cfb9753a8cbf5517ee36914b7041cb62b4a97582",
    "date": "2026-11-30",
@@ -240,6 +228,18 @@
    "date": "2026-12-01",
    "title": "Recompiler: use wave32 register width in direct PS mask analysis",
    "summary": "Le commit corrige un bug de largeur d’onde dans l’analyse des masques de pixel shader en faisant passer la largeur (wave64 ou wave32) depuis le kernel jusqu’aux fonctions de masquage. Cela poursuit le chantier de fiabilisation du recompilateur, qui vient juste après les correctifs de SMEM, de D16 et de l’alignement des S_LOAD. Le correctif rétablit la bonne liveness et le suivi de taint pour les shaders wave32, ce qui devrait améliorer les performances et la stabilité sur les GPU NVIDIA non‑split. Il reste à vérifier si cela résout entièrement la régression FPS sur RTX 4090 mentionnée."
+  },
+  {
+   "sha": "62ae283c33eb9f279d8cb651a4f0c672cfab1612",
+   "date": "2026-12-01",
+   "title": "VFS: preserve whiteouts when CreateFile fails on a deleted game file",
+   "summary": "Le nouveau commit introduit un mécanisme « staged » pour la création de fichiers dans le VFS, afin de ne pas supprimer les whiteouts tant que l’appel natif CreateFile ne réussit pas. Cette modification s’inscrit dans la suite de correctifs du VFS visant à renforcer la cohérence des opérations d’écriture et à éviter la résurrection accidentelle de fichiers supprimés. Désormais, les décisions d’ouverture sont différées et ne sont validées que si le handle retourné est valide, préservant ainsi les whiteouts et l’erreur d’origine. Le reste du projet reste inchangé : le recompilateur, le pipeline DXIL et les autres correctifs précédents continuent de fonctionner comme avant."
+  },
+  {
+   "sha": "493dbd3dd0cd50b4c3e8d28f73ab9b504fcd8158",
+   "date": "2026-12-01",
+   "title": "Recompiler: preserve wave32 graphics v_writelane spill slots in partial waves",
+   "summary": "Le nouveau commit étend la prise en charge des spill slots `v_writelane_b32`/`v_readlane_b32` aux shaders graphiques wave32, en ajoutant une analyse sensible à la taille d’onde et en masquant correctement les lanes partielles. Cela poursuit le chantier de fiabilisation du recompilateur amorcé par les correctifs wave64 et les précédents ajustements de masques PS, en comblant le dernier cas où les shaders console wave32 perdaient leurs spills sur PC. Désormais les shaders vertex et pixel wave32 conservent leurs slots de spill et le fallback HLSL/DXIL s’enclenche correctement, même si les parties restantes (ex. gestion de certains CFG non uniformes) restent incertaines."
   }
  ]
 }

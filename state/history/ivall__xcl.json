@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le recompilateur continue de gérer correctement les spills SGPR/VGPR pour les shaders graphiques wave32 et wave64, et les tests unitaires associés passent. Le VFS reste stable avec la préservation des whiteouts. Le nouveau mécanisme de priorité de résidence est intégré dans D3D12.X ; les tas de rendu reçoivent la priorité HIGH lorsqu’ils sont créés, mais la fonctionnalité est désactivée par défaut (XCL_RESIDENCY_PRIORITY=0). Il reste à activer et mesurer l’impact sur les cartes à faible VRAM (ex. 8 Go), à valider les performances sur RTX 4090 et à surveiller d’éventuelles régressions CI liées aux chemins de fallback HLSL/DXIL. La prochaine étape probable sera d’activer la priorité par défaut et d’ajouter des tests de charge mémoire.",
+ "state": "Après l’intégration du guard DXC, le recompilateur continue de gérer les spills SGPR/VGPR pour les shaders wave32/64 et les tests unitaires restent verts. Le VFS conserve la prise en charge des whiteouts et le mécanisme de priorité de résidence est toujours présent mais désactivé par défaut. Le nouveau guard empêche les comptages invalides d’atteindre le GPU, résolvant les crashes sous Wine et les hangs sur Linux, mais son impact sur la charge mémoire et les performances reste à évaluer. La prochaine étape probable sera d’activer la priorité de résidence par défaut, d’ajouter des tests de charge mémoire et de mesurer l’influence du guard DXC sur les cartes à faible VRAM et sur les GPU haut de gamme.",
  "entries": [
-  {
-   "sha": "eb55e8fa94df49bec8231d541b958f1e5419c807",
-   "date": "2026-11-30",
-   "title": "Shaders: startup preparation builds a split program's whole, not its chain",
-   "summary": "Le nouveau commit modifie la phase de démarrage : au lieu de compiler deux fois le DXIL complet d’un programme découpé (et ses morceaux), le runtime ne construit plus que le blob complet, les pièces ne sont générées que si le blob entier échoue. Cette évolution poursuit la série d’optimisations du pipeline DXIL (corrigé précédemment les conversions d’entiers, les tests de split) et élimine un gaspillage de temps de compilation identifié dans les mesures de démarrage. Désormais le premier processus de pré‑compilation crée uniquement le blob ABI complet, ce qui réduit le temps de préparation et laisse le cache driver plus propre ; les tests GPU restent à valider pour les cas où le blob complet serait rejeté."
-  },
   {
    "sha": "5b025c531b7b244509fb7db83bab162801e576be",
    "date": "2026-11-30",
@@ -240,6 +234,12 @@
    "date": "2026-12-01",
    "title": "D3D12.X: XCL's render-target arenas and window pools get a residency priority",
    "summary": "Le commit ajoute la gestion de priorité de résidence aux tas utilisés par le rendu (arenas, pools de fenêtres) dans le backend D3D12.X. Il s’inscrit dans la suite d’améliorations du gestionnaire de mémoire vidéo, après les correctifs de spill et de VFS, en donnant un indice « HIGH » aux tas contenant des cibles de rendu ou des profondeurs, afin d’éviter qu’ils soient évincés avant les textures. Désormais les allocations critiques de rendu sont marquées pour rester résidentes, mais les priorités restent désactivées par défaut et aucune éviction supplémentaire n’est implémentée."
+  },
+  {
+   "sha": "6bfb5c5153ccc23517daf30aa1071ddb0fadb53c",
+   "date": "2026-12-01",
+   "title": "D3D12.X: compile the indirect guard with DXC, and guard split chains",
+   "summary": "Le nouveau commit compile le garde‑ExecuteIndirect avec DXC et l’intègre dans les chaînes de dispatch split, corrigeant ainsi l’échec de compilation sous Wine qui faisait passer des comptages hors limites au GPU et provoquait des plantages. Cette modification poursuit le chantier de fiabilisation du backend D3D12.X amorcé par les correctifs de priorité de résidence et de gestion des états, en ajoutant une protection concrète contre les erreurs d’ExecuteIndirect. Désormais les programmes indirects sont correctement vérifiés et les chaînes split lisent les commandes uniquement après que le slicer les a écrites, ce qui élimine les hangs observés sur RADV et les crashes sous Wine. Il reste à mesurer l’impact de ce garde sur les performances et à valider son comportement sur l’ensemble des cartes."
   }
  ]
 }

@@ -1,66 +1,6 @@
 {
- "state": "Après ce changement, le système de réservations de textures dispose désormais de spares pré‑alloués et attend le Signal de mapping avant de les rendre accessibles, éliminant les plantages liés aux fautes de page sur les drivers amdgpu. Le chargeur PE continue de bloquer les écritures dangereuses, le recompilateur et les optimisations wave64 restent en place, et les mesures mémoire du guard DXC sont toujours à évaluer. Les tests ajoutés couvrent les scénarios de mapping échoué, de spares et de placements retardés, mais la validation des priorités de résidence D3D12 et l’impact mémoire du guard DXC restent à confirmer. La prochaine étape probable sera de vérifier ces nouvelles garanties sur des titres réels et d’évaluer l’influence sur la consommation de VRAM.",
+ "state": "Après ce commit, le système de cache de shaders XCL gère correctement les blobs sous Wine (vkd3d‑proton) en les marquant comme réutilisés lorsqu’ils ne contiennent que des métadonnées. Les autres parties du projet restent inchangées : les verrous, les tests XMA, le lanceur et les réservations de textures fonctionnent toujours, et les tests multithread restent verts. Il reste à valider l’impact mémoire et la stabilité du guard DXC sur des jeux réels, ainsi qu’à tester le flux complet `ExecuteIndirect` en conditions de jeu. La prochaine étape probable sera d’étendre ces vérifications aux scénarios de jeu réels tout en continuant le renforcement multithread.",
  "entries": [
-  {
-   "sha": "f3bb66496801c6c710d7c1fd82d75dc776e389e4",
-   "date": "2026-11-30",
-   "title": "Recompiler: split direct compute programs that use global atomic adds",
-   "summary": ""
-  },
-  {
-   "sha": "b9d5b2527db18222c754f5e3c147de495494a4a5",
-   "date": "2026-11-30",
-   "title": "Shaders: offline pipeline builds use the runtime workers' 64 MB stack",
-   "summary": "Le commit augmente la taille de pile des threads qui construisent les pipelines shaders à 64 Mo, en introduisant la constante WORKER_STACK et en l’utilisant partout où des workers sont créés (préparation de lancement, workers PSO, pré‑chargement, corpus de pipelines). Cette modification poursuit les correctifs récents sur les débordements de pile rencontrés lors de mesures offline et aligne la construction offline avec le comportement des workers runtime. Désormais les builds offline ne sont plus limités par la petite pile du thread principal, ce qui devrait éliminer les plantages de débordement de pile ; les autres parties du pipeline restent inchangées."
-  },
-  {
-   "sha": "1183cd4379bfe00faca8b837d7e69da08cb26f03",
-   "date": "2026-11-30",
-   "title": "Recompiler: direct PS compares skip the per-quad mask where no helper bit is read",
-   "summary": ""
-  },
-  {
-   "sha": "f80cc557c3a03f5d8ab7ff3c3eb2424af02ff16f",
-   "date": "2026-11-29",
-   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
-   "summary": "Le commit introduit cinq optimisations du DXIL pour les shaders compute et mesh, dont la suppression des sondes xcl_rodata quand le programme ne contient pas d’instruction s_getpc_b64. Cette réduction s’inscrit dans la série de coupes d’IR DXIL déjà engagée (direct PS cuts, mask elision, etc.) et vise à alléger la taille du DXIL et le temps de compilation NVIDIA. Le résultat est un DXIL plus compact et une compilation jusqu’à 20 fois plus rapide sur les tests, sans impact fonctionnel pour les shaders ne nécessitant pas de rodata. Les parties non‑testées restent les GPU AMD/Intel, qui pourraient encore révéler des régressions."
-  },
-  {
-   "sha": "644b51888c19cdb641f3603d6bc38853fd7cc449",
-   "date": "2026-11-29",
-   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
-   "summary": ""
-  },
-  {
-   "sha": "b5973e3e74f064d5d2919b7b9f6559c522af7581",
-   "date": "2026-11-29",
-   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
-   "summary": ""
-  },
-  {
-   "sha": "b3569d68ef72341b6a9239e0185f6595ad9de08b",
-   "date": "2026-11-29",
-   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
-   "summary": ""
-  },
-  {
-   "sha": "08632cf6835fe310af9a0faed36faff1525a035f",
-   "date": "2026-11-30",
-   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
-   "summary": ""
-  },
-  {
-   "sha": "4250e761cba7cf91472a08bab7f4fdbc4d7e890b",
-   "date": "2026-11-30",
-   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
-   "summary": ""
-  },
-  {
-   "sha": "d52ff48caade1f5350d513bfffd370396dadfeb6",
-   "date": "2026-11-30",
-   "title": "Recompiler: direct DXIL CS/MS IR cuts (rodata skip, scalar/flat windows, wave64 mask elision, sampler waterfall)",
-   "summary": ""
-  },
   {
    "sha": "bc4503d428a787b54951bac6419c5b1f85443ee0",
    "date": "2026-11-30",
@@ -240,6 +180,66 @@
    "date": "2026-12-02",
    "title": "D3D12.X: hand the title reserved textures with live page tables",
    "summary": "Le nouveau commit introduit la prise en charge des textures réservées par le titre avec des tables de pages déjà actives, en ajoutant un mécanisme de spares et d’attente de signal pour garantir que les mappings sont prêts avant utilisation. Cette modification s’appuie sur le correctif précédent qui marque les mappings dont le Signal a échoué, complétant ainsi le chantier de fiabilisation du gestionnaire de VRAM sous amdgpu. Elle permet d’éviter les fautes de page GPU qui provoquaient la perte du dispositif, tout en conservant le comportement actuel sur les autres plateformes. Le flag `XCL_LIVE_RESERVED` reste configurable, mais le comportement est activé par défaut sous Wine avec GPU AMD."
+  },
+  {
+   "sha": "bc1b3c1adb403d9aa1dac4875d5e2dcf6ece2041",
+   "date": "2026-12-02",
+   "title": "Merge pull request #2881 from andrewDoing/tests/heap-probe-selected-adapter",
+   "summary": "Le nouveau test ajoute une fonction `probe_device` qui sélectionne l’adaptateur GPU à utiliser pour les probes de tas, en respectant la variable d’environnement `XCL_ADAPTER_SELECTOR` (auto, warp ou un nom explicite). Cette logique s’appuie sur le sélecteur déjà présent dans le projet et remplace les appels directs à `D3D12CreateDevice` par une création conditionnée. Elle poursuit le chantier d’amélioration de la robustesse des tests en permettant de cibler un GPU compatible, ce qui évite les échecs sur des machines sans adaptateur adéquat. Désormais les tests de heap peuvent être exécutés sur le GPU choisi ou être sautés proprement, mais la fonctionnalité de gestion des spares et du signal reste inchangée."
+  },
+  {
+   "sha": "9b868542e0e42f2e346eed080d489a4d5d036519",
+   "date": "2026-12-02",
+   "title": "Merge pull request #3083 from Gevroska/xcl-local/synthetic-relative-data-root-handoff",
+   "summary": "Le commit ajoute une résolution du chemin relatif `XCL_DATA_ROOT` dans le lanceur : si le répertoire de données calculé est relatif, il est converti en chemin absolu avant de lancer l’hôte. Cette modification s’inscrit dans la continuité du travail sur la fiabilité du lancement (tests de heap, gestion des réservations) en éliminant un risque d’échec lorsqu’un titre spécifie un répertoire de données relatif. Désormais le lanceur accepte des valeurs relatives pour `XCL_DATA_ROOT` et les transforme correctement, ce qui évite les erreurs de démarrage liées à des chemins non résolus. Aucun autre comportement n’est changé, les autres mécanismes (spares, signal, guard DXC) restent inchangés."
+  },
+  {
+   "sha": "b78375eab2b1fd7e24694caa94ea95481944592f",
+   "date": "2026-12-02",
+   "title": "Merge pull request #3183 from tiagonleal/tests/pipeline-library-shared-state",
+   "summary": "Le nouveau commit ajoute, dans le test de pipeline, une prise de verrou sur le build partagé de la bibliothèque de pipelines (`pipeline_library::BUILD_TEST`). Cette modification garantit que le test utilise le même état de bibliothèque que d’autres tests actifs, évitant les interférences. Elle poursuit le chantier de fiabilisation des tests e2e en assurant une sérialisation correcte des builds de pipelines. Désormais les tests qui manipulent les pipelines partagent un état cohérent, mais cela n’affecte pas encore les fonctionnalités runtime du projet."
+  },
+  {
+   "sha": "fdd9cddbb6073bf8099bab0e1d801c30184c63e9",
+   "date": "2026-12-02",
+   "title": "Merge pull request #3190 from tiagonleal/tests/alloc-pool-timing",
+   "summary": "Le nouveau test ajoute une fonction d’attente qui vérifie que le verrou global STATE n’est pas détenu par le thread appelant, en réessayant pendant un délai généreux. Cette modification poursuit le chantier de fiabilisation des tests parallèles d’allocation, en évitant les faux positifs dus à des prises de verrou concurrentes. Désormais les tests d’alloc_pool peuvent s’assurer que les opérations critiques (création de fences, signalisation, invalidation) s’exécutent réellement hors de STATE, ce qui réduit les risques de blocages intermittents. Le reste des blocages (guard DXC, consommation mémoire) reste inchangé."
+  },
+  {
+   "sha": "3ca8049fd735700d8092df55804795daca60b204",
+   "date": "2026-12-02",
+   "title": "Merge pull request #3236 from Kalmarv/fix/resource-barrier-uav-aliasing-flags",
+   "summary": "Le commit nettoie les drapeaux de split‑barrier (BEGIN_ONLY / END_ONLY) sur les barrières UAV et d’aliasage, qui sont valides sur Xbox mais interdits sur le D3D12 PC. Cette correction s’inscrit dans la continuité du chantier de fiabilisation du traitement des barrières D3D12.X, après les précédents correctifs de mapping de tuiles et de gestion des textures réservées. Désormais les barrières UAV et d’aliasage sont toujours émises avec Flags = 0 sur PC, évitant les warnings et les comportements indéfinis ; les transitions conservent toutefois les flags split‑barrier autorisés."
+  },
+  {
+   "sha": "7ac33373695d5b9526a1cf3bcc957857f82d5a23",
+   "date": "2026-12-02",
+   "title": "Merge pull request #3252 from Kalmarv/fix/direct-dxil-ps-coverage",
+   "summary": ""
+  },
+  {
+   "sha": "3a6178325c8442387f049a93c4386923f0f138c3",
+   "date": "2026-12-02",
+   "title": "Merge pull request #3528 from Kalmarv/fix/3499-indirect-use-whole-when-ready",
+   "summary": "Le commit supprime la fonction `dispatch_command_signature` qui créait une signature de commande indirecte dédiée au dispatch, et ajuste le code pour n’utiliser que la forme « whole » dès qu’elle est disponible pour les appels `ExecuteIndirect`. Cette modification poursuit le chantier d’optimisation du support d’`ExecuteIndirect` entamé par les précédents correctifs de barrières et de gestion des signatures, en éliminant un chemin redondant. Désormais le moteur ne génère plus de signature spécifique pour les dispatchs, ce qui simplifie la logique et évite un cache supplémentaire, mais la prise en charge complète des chaînes indirectes reste conditionnée à la disponibilité de la forme whole. Aucun nouveau problème apparent n’est introduit, la fonctionnalité existante continue de fonctionner."
+  },
+  {
+   "sha": "ee1db9b60eaefb8c16fa56fdc07e4847018acefa",
+   "date": "2026-12-02",
+   "title": "Merge pull request #3551 from BBareth/tests/xaudio2-xma-counter-race",
+   "summary": "Le nouveau commit introduit un mutex global `XMA_COUNTERS` utilisé par les tests XMA pour sérialiser l’accès aux compteurs de décodage partagés, éliminant ainsi les races entre les soumissions de buffers. Cette modification poursuit le chantier de stabilisation des tests audio, qui vient après les correctifs de barrières D3D12 et de gestion des textures réservées. Désormais les tests XMA ne se perturbent plus mutuellement, mais la validation du comportement des compteurs en situation réelle reste à vérifier."
+  },
+  {
+   "sha": "e126e6136e436d086eda960cccbdf28259cae240",
+   "date": "2026-12-02",
+   "title": "Merge pull request #3556 from Royalflamejlh/shaders/wine-loaded-blob-hit",
+   "summary": "Le changement ajoute une logique pour reconnaître, sous Wine (vkd3d‑proton), qu’un blob de pipeline renvoyé provient d’un blob complet précédemment fourni et doit être considéré comme un « hit ». Cela complète le chantier de gestion des blobs de shaders en traitant le cas particulier de Wine, où le driver ne conserve que les métadonnées. Désormais les builds sous Wine ne recompilent pas inutilement les pipelines déjà chargés, mais le reste du pipeline reste soumis aux mêmes règles de cache que sur Windows."
+  },
+  {
+   "sha": "817eb1fc9fb0763008ae5d8de1f7f586f442b51d",
+   "date": "2026-12-02",
+   "title": "Merge pull request #3231 from CharlyRien/pr/skip-test-reason-suffix",
+   "summary": ""
   }
  ]
 }

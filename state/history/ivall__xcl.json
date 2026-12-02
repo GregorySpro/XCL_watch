@@ -1,18 +1,6 @@
 {
- "state": "Après ce commit, le système de cache de shaders XCL gère correctement les blobs sous Wine (vkd3d‑proton) en les marquant comme réutilisés lorsqu’ils ne contiennent que des métadonnées. Les autres parties du projet restent inchangées : les verrous, les tests XMA, le lanceur et les réservations de textures fonctionnent toujours, et les tests multithread restent verts. Il reste à valider l’impact mémoire et la stabilité du guard DXC sur des jeux réels, ainsi qu’à tester le flux complet `ExecuteIndirect` en conditions de jeu. La prochaine étape probable sera d’étendre ces vérifications aux scénarios de jeu réels tout en continuant le renforcement multithread.",
+ "state": "Après ce changement, le workflow auto‑triage peut être déclenché à la fois par les événements PR et par la fin d’un run CI, ce qui assure que les vérifications de title‑run sont appliquées même aux PR qui ne modifient que le runtime. Les PR de tests continuent de passer sans le label, mais les PR qui touchent le runtime doivent maintenant fournir un run réel et un check sur chaque GPU vendor, sinon elles restent bloquées. Le système stale prend en compte le nouveau label, évitant de fermer prématurément ces PR. Le projet reste fonctionnel sur le cache de shaders, les verrous et les tests multithread, mais la prochaine étape sera de mesurer l’impact de ces exigences supplémentaires sur le délai de validation et d’ajuster éventuellement les exigences de vendor‑specific checks.",
  "entries": [
-  {
-   "sha": "bc4503d428a787b54951bac6419c5b1f85443ee0",
-   "date": "2026-11-30",
-   "title": "D3D12.X: with XCL_LOOK_STATS=2 split a present's time on the submitter",
-   "summary": "Le commit ajoute plusieurs minuteries détaillées autour du processus de présentation (present) lorsqu’on active XCL_LOOK_STATS=2. Il découpe un présent en cinq sous‑étapes (verrou d’attente, copie/enregistrement, swap chain, attente du dump, etc.) et les marque comme appels imbriqués afin qu’elles ne soient pas comptabilisées deux fois. Cette évolution poursuit la série d’améliorations de diagnostics (workstream 8) en offrant une visibilité fine sur le temps passé dans chaque phase, sans modifier le comportement fonctionnel du présent. Désormais les rapports de statistiques pourront distinguer le temps réel passé dans chaque sous‑étape, alors que le reste du pipeline reste inchangé."
-  },
-  {
-   "sha": "d5c66677238842e6cbe8afeb293b55fbb039a0eb",
-   "date": "2026-11-30",
-   "title": "Recompiler: track SMEM register offsets as scalar reads",
-   "summary": "Le commit ajoute la prise en compte des offsets de registre SMEM comme lectures scalaires dans la fonction sgpr_uses. Cette correction suit les précédents travaux d’optimisation du recompiler en comblant un oubli qui pouvait bloquer le lowering per‑lane. Désormais les charges SMEM avec un offset sont correctement détectées comme lectures, ce qui évite les rejets de shaders et améliore la fiabilité du pipeline. Aucun impact direct sur les performances ou le support multi‑vendor n’est indiqué, mais le test ajouté garantit que le problème est résolu."
-  },
   {
    "sha": "f95f5f66e2a51588bc6209bcfc872f6befd846b2",
    "date": "2026-11-30",
@@ -240,6 +228,18 @@
    "date": "2026-12-02",
    "title": "Merge pull request #3231 from CharlyRien/pr/skip-test-reason-suffix",
    "summary": ""
+  },
+  {
+   "sha": "1dbae090ae51906040e2fcecad01313e3b21facf",
+   "date": "2026-12-02",
+   "title": "Scripts: a runtime change needs a merge check with a real title run",
+   "summary": "Le nouveau commit introduit la prise en compte d’une ligne « title run : » dans les merge‑checks, obligeant les PR qui modifient du code runtime (hors tests) à fournir la preuve d’un exécution réelle du titre avant d’être marquées « ready‑to‑merge ». Cette règle s’ajoute aux précédents contrôles de GPU et complète le chantier de validation des changements d’exécution, qui jusque‑là ne nécessitaient que des tests et des builds. Désormais, les PR sans preuve de run réel restent bloquées par le label « needs:title‑run », tandis que les changements purement de tests ne sont plus concernés. Le reste du pipeline (exemptions, gestion des labels) reste inchangé."
+  },
+  {
+   "sha": "c53e96960265a82477a9c98677afb0402e98d486",
+   "date": "2026-12-02",
+   "title": "Merge pull request #3709 from throny/triage-vendor-tests",
+   "summary": "Le nouveau commit étend le système de merge‑checks pour qu’il s’exécute aussi après la fin d’un workflow CI, en récupérant le SHA du head et en triant les PR correspondantes. Il ajoute le label « needs:title‑run » aux exemptions de la règle de stale et exige qu’au moins un check « safe to merge » soit réalisé sur chaque carte GPU ciblée. Cette évolution poursuit le chantier amorcé par le commit « title run » en renforçant la vérification des runs réels et en intégrant les tests vendor‑specific, ce qui permet désormais de bloquer les PR runtime qui n’ont pas de run réel ou de test sur chaque GPU, tout en conservant le flux des PR de tests uniquement."
   }
  ]
 }

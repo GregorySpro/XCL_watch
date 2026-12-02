@@ -2,10 +2,14 @@
 
 ## État du projet
 
-Après ce changement, le recompilateur produit des shaders vertex qui gèrent correctement les entrées ISG1 empaquetées, comme le montre le nouveau test unitaire qui passe sur plusieurs plateformes. Les pipelines PSO et le recompilateur compute continuent de fonctionner avec les optimisations wave64 précédentes, et les priorités de résidence restent désactivées. Il reste à activer la priorité de résidence, à mesurer l’impact mémoire du guard DXC et à valider que les titres dépendants de mappings non signalés fonctionnent sans fallback. La prochaine étape probable sera de vérifier ces aspects mémoire et de finaliser l’activation de la priorité de résidence.
+Après l’intégration, le chargeur PE empêche les écritures dangereuses dans les en‑têtes, comme le confirment les nouveaux tests unitaires (tous passent). Le reste du projet conserve les améliorations récentes : recompilateur avec gestion des spill slots wave32, priorité de résidence sur les arenas D3D12, guard DXC compilé, optimisation des barrières wave64, prise en charge des entrées vertex ISG1 empaquetées et XCL_PRESS_HOLD pour les entrées scriptées. Les priorités de résidence restent à valider et les mesures mémoire du guard DXC sont toujours en attente. La prochaine étape probable reste la validation de la priorité de résidence et l’évaluation de l’impact mémoire du guard.
 
 ## Journal (du plus récent au plus ancien)
 
+- **2026-12-02** `7c53b5f` PE loader: refuse IAT and TLS-index writes inside the headers (#836)
+  Le nouveau commit renforce le chargeur PE en refusant toute écriture d’IAT, de TLS‑index ou de HMODULE delay‑load qui se situerait dans la zone des en‑têtes du fichier, en levant PeError::HeaderWriteTarget si l’adresse cible est inférieure à SizeOfHeaders. Cette vérification s’ajoute aux précédents contrôles de sécurité du chargeur et clôt le chantier de protection contre les PE malicieux qui pouvaient corrompre leurs propres en‑têtes. Désormais le chargeur rejette ces PE, ce qui élimine un vecteur d’échec potentiel, mais le reste du pipeline d’émulation reste inchangé.
+- **2026-12-02** `dbdcdf7` GameInput: XCL_PRESS_HOLD holds scripted presses longer
+  Le commit ajoute la variable d’environnement `XCL_PRESS_HOLD` qui prolonge la durée de chaque pression scriptée au nombre de secondes indiqué (défaut 0,2 s). Cette évolution poursuit le chantier d’amélioration de l’émulation d’entrées GameInput, en résolvant le blocage où des titres à faible fréquence de lecture de la manette ne détectaient plus les pressions courtes. Désormais les scripts peuvent garantir la visibilité des pressions même sur des jeux très lents, sans toutefois toucher aux autres parties du système d’entrée.
 - **2026-12-02** `1fdb11f` Recompiler: handle packed ISG1 vertex inputs sharing a register (#105)
   Le nouveau commit corrige la génération du code HLSL pour les entrées de sommet ISG1 empaquetées, en donnant à chaque champ un nom unique et en utilisant le masque pour sélectionner les composantes correctes. Cette amélioration poursuit le chantier de fiabilisation du recompilateur, déjà amorcé par les correctifs de largeur d’onde et de spill. Elle permet désormais de lire correctement les attributs vertex partagés dans un même registre, évitant les duplications et les lectures erronées. Le reste du pipeline reste inchangé, notamment la priorité de résidence et le guard DXC.
 - **2026-12-02** `d71578f` Recompiler: eliminate redundant split-wave64 compute barriers and share exchange helpers
@@ -69,5 +73,3 @@ Après ce changement, le recompilateur produit des shaders vertex qui gèrent co
 - **2026-11-30** `f3bb664` Recompiler: split direct compute programs that use global atomic adds
 - **2026-11-30** `20e806f` Recompiler: direct DXIL PS IR cuts (shared float decode, direct quad shuffles, predicate-derived lane masks)
 - **2026-11-30** `5b3c9a4` Recompiler: drop dead raw loads/f16 convs (#2212), specialize const v_perm_b32 (#2267), fold const reversebits
-- **2026-11-30** `da19f00` Recompiler: track ENC_MIMG VGPRs and preserve wave32 scalar words across per-lane EXEC guards (opt-in XCL_PER_LANE=1)
-- **2026-11-30** `c9aa9f8` D3D12.X: indirect dispatches of a split program run its direct pieces

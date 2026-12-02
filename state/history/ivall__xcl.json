@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le projet gère correctement les doubles frees et les pipelines PSO restent fonctionnels, le clamp VOP3 pkrtz est conservé, et les priorités de résidence restent désactivées. Le nouveau traitement des échecs de Signal empêche les soumissions de textures mal mappées et signale clairement l’arrêt du titre. Il reste à activer la priorité de résidence et à surveiller l’impact mémoire du guard DXC, tout en attendant que les titres affectés par des mappings non signalés puissent être résolus ou que des mécanismes de fallback soient ajoutés.",
+ "state": "Après l’intégration, le recompilateur produit des shaders compute wave64 plus légers, avec un seul appel d’échange par groupe au lieu de multiples barrières, ce qui devrait diminuer la charge sur le GPU et la latence des dispatches. Les pipelines PSO restent opérationnels, le traitement des échecs de Signal continue de bloquer les soumissions de textures mal mappées, et les priorités de résidence restent désactivées. Il reste à activer la priorité de résidence et à vérifier l’impact mémoire du guard DXC, ainsi qu’à valider que les titres dépendants de mappings non signalés fonctionnent toujours sans fallback.",
  "entries": [
-  {
-   "sha": "bfbb4db33579fa898ef04f1531447f2fe3d6de3f",
-   "date": "2026-11-30",
-   "title": "Shaders/D3D12.X: precompile mesh-producer CS and recorded ES+GS passes offline and decouple PS static samplers",
-   "summary": ""
-  },
   {
    "sha": "3a8745dc68e255c06a72a3487e0c647c69365148",
    "date": "2026-11-30",
@@ -240,6 +234,12 @@
    "date": "2026-12-02",
    "title": "D3D12.X: cover tile mappings whose Signal failed",
    "summary": "Le commit ajoute une prise en charge des échecs de Signal lors du mapping de tuiles VRAM : si le Signal échoue, la valeur de mapping n’est pas avancée et les pages restent « unmarked », empêchant les soumissions qui dépendaient de ce mapping. Cette modification s’inscrit dans la continuité du chantier de fiabilisation du gestionnaire de mémoire vidéo (suite des correctifs kernelx, des priorités de résidence et du guard DXC) en comblant un nouveau blocage lié aux queues de mapping. Désormais, les titres qui rencontrent un échec de Signal sont arrêtés proprement avec le nouveau `PreparationOutcome::MappingUnmarked`, évitant les blocages silencieux, mais le problème persiste tant qu’aucun Signal ne peut être émis."
+  },
+  {
+   "sha": "d71578f8577f5611a21e355fc108dad88546a2b1",
+   "date": "2026-12-02",
+   "title": "Recompiler: eliminate redundant split-wave64 compute barriers and share exchange helpers",
+   "summary": "Le nouveau PR supprime les barrières et échanges redondants créés lors du découpage des vagues compute en mode wave64, en les remplaçant par des helpers DXIL internes partagés (`@xcl.spin.wait` et `@xcl.barrier.arrive`). Cette optimisation s’inscrit dans la continuité du chantier de fiabilisation du recompilateur entamé par les correctifs wave32/64 et les passes de split‑wave, en réduisant le nombre d’instructions atomiques et de synchronisations inutiles. Le code généré gagne en compacité et en performance, tout en conservant le même comportement fonctionnel grâce aux tests unitaires ajoutés. Aucun changement n’affecte les parties déjà stabilisées (double‑free, pipelines PSO, clamp VOP3, gestion des échecs de Signal)."
   }
  ]
 }

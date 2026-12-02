@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, le workflow auto‑triage peut être déclenché à la fois par les événements PR et par la fin d’un run CI, ce qui assure que les vérifications de title‑run sont appliquées même aux PR qui ne modifient que le runtime. Les PR de tests continuent de passer sans le label, mais les PR qui touchent le runtime doivent maintenant fournir un run réel et un check sur chaque GPU vendor, sinon elles restent bloquées. Le système stale prend en compte le nouveau label, évitant de fermer prématurément ces PR. Le projet reste fonctionnel sur le cache de shaders, les verrous et les tests multithread, mais la prochaine étape sera de mesurer l’impact de ces exigences supplémentaires sur le délai de validation et d’ajuster éventuellement les exigences de vendor‑specific checks.",
+ "state": "Après ce changement, le projet continue de fonctionner sur le cache de shaders, les verrous et les tests multithread, avec en plus la prise en compte du premier timestamp de frame dans le présentateur et la fonction `press_clock`. Les tests unitaires passent tous (≈ 3000 tests, 0 échec) et le nouveau test confirme le comportement attendu. Les exigences de merge‑checks restent les mêmes : les PR runtime doivent fournir un vrai title‑run, mais les pressions ne seront plus bloquées par les longues préparations. Il reste à mesurer l’impact de cette option sur les temps de validation CI et à décider si elle doit être activée par défaut ou conservée comme opt‑in.",
  "entries": [
-  {
-   "sha": "f95f5f66e2a51588bc6209bcfc872f6befd846b2",
-   "date": "2026-11-30",
-   "title": "VFS: ReadFileEx, WriteFile and scatter/gather commit lazy pages first",
-   "summary": "Le commit ajoute des hooks pour ReadFileEx, WriteFile, WriteFileEx, ReadFileScatter et WriteFileGather afin de commettre les pages « lazy » avant d’appeler les fonctions natives. Cela poursuit le chantier de fiabilisation du VFS : auparavant seul ReadFile déclenchait le commit, les autres appels échouaient sur des buffers réservés. Désormais les titres qui utilisent ces API peuvent lire ou écrire dans de la mémoire mappée sans erreur, même si les optimisations précédentes restent nécessaires pour les performances."
-  },
   {
    "sha": "9dfbe3ea6653a9c76ef3ea0d66187a4b5407483b",
    "date": "2026-11-30",
@@ -240,6 +234,12 @@
    "date": "2026-12-02",
    "title": "Merge pull request #3709 from throny/triage-vendor-tests",
    "summary": "Le nouveau commit étend le système de merge‑checks pour qu’il s’exécute aussi après la fin d’un workflow CI, en récupérant le SHA du head et en triant les PR correspondantes. Il ajoute le label « needs:title‑run » aux exemptions de la règle de stale et exige qu’au moins un check « safe to merge » soit réalisé sur chaque carte GPU ciblée. Cette évolution poursuit le chantier amorcé par le commit « title run » en renforçant la vérification des runs réels et en intégrant les tests vendor‑specific, ce qui permet désormais de bloquer les PR runtime qui n’ont pas de run réel ou de test sur chaque GPU, tout en conservant le flux des PR de tests uniquement."
+  },
+  {
+   "sha": "5ad98adbc360225ac8a57ad9661e16fe8df9d8dd",
+   "date": "2026-12-02",
+   "title": "GameInput: XCL_PRESS_BASE=frame counts scripted presses from the first frame",
+   "summary": "Le commit introduit la variable d’environnement `XCL_PRESS_BASE=frame` qui fait compter les temps de script de pressions à partir de la toute première frame affichée, plutôt qu’à partir du démarrage de l’hôte. Cette nouveauté s’inscrit dans la continuité du chantier de fiabilisation des tests et des merges : elle permet aux listes de pressions de fonctionner même après de longues phases de préparation de shaders, résolvant ainsi le blocage décrit dans les merge‑checks « title run ». Désormais les PR qui modifient le runtime peuvent fournir un run réel sans que les pressions ne soient perdues, mais l’option reste désactivée par défaut et ne change rien aux PR de tests qui n’utilisent pas de pressions."
   }
  ]
 }

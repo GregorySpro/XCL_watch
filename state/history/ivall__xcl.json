@@ -1,12 +1,6 @@
 {
- "state": "Après l’intégration, le chargeur PE bloque toujours les écritures dangereuses dans les en‑têtes et les tests associés réussissent. Le recompilateur, la gestion des spill slots wave32, les priorités de résidence D3D12 et le guard DXC sont toujours en place, bien que les mesures mémoire du guard restent à évaluer. Le nouveau filtre de canaux et la limite de retries améliorent la stabilité du décodage Opus, mais la prise en charge de MFT réels avec des canaux différents reste non testée. La prochaine étape probable reste la validation des priorités de résidence et l’évaluation de l’impact mémoire du guard DXC, tout en surveillant d’éventuels cas réels de MFT mismatched channels.",
+ "state": "Après ce changement, le système de réservations de textures dispose désormais de spares pré‑alloués et attend le Signal de mapping avant de les rendre accessibles, éliminant les plantages liés aux fautes de page sur les drivers amdgpu. Le chargeur PE continue de bloquer les écritures dangereuses, le recompilateur et les optimisations wave64 restent en place, et les mesures mémoire du guard DXC sont toujours à évaluer. Les tests ajoutés couvrent les scénarios de mapping échoué, de spares et de placements retardés, mais la validation des priorités de résidence D3D12 et l’impact mémoire du guard DXC restent à confirmer. La prochaine étape probable sera de vérifier ces nouvelles garanties sur des titres réels et d’évaluer l’influence sur la consommation de VRAM.",
  "entries": [
-  {
-   "sha": "20e806f3f3bee69ec9fab0c00820953d65d687e1",
-   "date": "2026-11-30",
-   "title": "Recompiler: direct DXIL PS IR cuts (shared float decode, direct quad shuffles, predicate-derived lane masks)",
-   "summary": ""
-  },
   {
    "sha": "f3bb66496801c6c710d7c1fd82d75dc776e389e4",
    "date": "2026-11-30",
@@ -240,6 +234,12 @@
    "date": "2026-12-02",
    "title": "Opus: only take MFT output types with the decoder's channel count, cap stream-change retries",
    "summary": "Le changement renforce le décodage Opus via Media Foundation en filtrant les types de sortie dont le nombre de canaux ne correspond pas à celui du décodeur et en limitant à quatre le nombre de reconfigurations suite à MF_E_TRANSFORM_STREAM_CHANGE. Cette amélioration poursuit le chantier de fiabilisation du pipeline audio, après les précédents correctifs du chargeur PE et du recompilateur. Elle empêche désormais les débordements de tampon lors d’un décodage multicanal et évite les boucles infinies de reconfiguration. Le reste du projet reste inchangé, les tests unitaires continuent de passer."
+  },
+  {
+   "sha": "5eaadb54c14e0fc29597b2a1689d7dbd83491303",
+   "date": "2026-12-02",
+   "title": "D3D12.X: hand the title reserved textures with live page tables",
+   "summary": "Le nouveau commit introduit la prise en charge des textures réservées par le titre avec des tables de pages déjà actives, en ajoutant un mécanisme de spares et d’attente de signal pour garantir que les mappings sont prêts avant utilisation. Cette modification s’appuie sur le correctif précédent qui marque les mappings dont le Signal a échoué, complétant ainsi le chantier de fiabilisation du gestionnaire de VRAM sous amdgpu. Elle permet d’éviter les fautes de page GPU qui provoquaient la perte du dispositif, tout en conservant le comportement actuel sur les autres plateformes. Le flag `XCL_LIVE_RESERVED` reste configurable, mais le comportement est activé par défaut sous Wine avec GPU AMD."
   }
  ]
 }

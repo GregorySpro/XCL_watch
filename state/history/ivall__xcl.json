@@ -1,12 +1,6 @@
 {
- "state": "Après l’intégration, le recompilateur produit des shaders compute wave64 plus légers, avec un seul appel d’échange par groupe au lieu de multiples barrières, ce qui devrait diminuer la charge sur le GPU et la latence des dispatches. Les pipelines PSO restent opérationnels, le traitement des échecs de Signal continue de bloquer les soumissions de textures mal mappées, et les priorités de résidence restent désactivées. Il reste à activer la priorité de résidence et à vérifier l’impact mémoire du guard DXC, ainsi qu’à valider que les titres dépendants de mappings non signalés fonctionnent toujours sans fallback.",
+ "state": "Après ce changement, le recompilateur produit des shaders vertex qui gèrent correctement les entrées ISG1 empaquetées, comme le montre le nouveau test unitaire qui passe sur plusieurs plateformes. Les pipelines PSO et le recompilateur compute continuent de fonctionner avec les optimisations wave64 précédentes, et les priorités de résidence restent désactivées. Il reste à activer la priorité de résidence, à mesurer l’impact mémoire du guard DXC et à valider que les titres dépendants de mappings non signalés fonctionnent sans fallback. La prochaine étape probable sera de vérifier ces aspects mémoire et de finaliser l’activation de la priorité de résidence.",
  "entries": [
-  {
-   "sha": "3a8745dc68e255c06a72a3487e0c647c69365148",
-   "date": "2026-11-30",
-   "title": "Recompiler/Tests: clamp fallback guest LDS below native barrier counters and test non-uniform GetDimensions",
-   "summary": "Le nouveau commit limite les accès LDS de secours du guest à la capacité native du barrier (8188 mots) et ajoute un test GPU qui vérifie que chaque lane d’un wave peut obtenir les dimensions d’une texture différente via GetDimensions. Cette modification poursuit les récents travaux d’optimisation et de robustesse du recompiler, en corrigeant un bug de dépassement de LDS et en élargissant la couverture de tests non‑uniformes. Elle rend désormais impossible l’observation du state du barrier via des lectures LDS et garantit que GetDimensions suit le handle texture non‑uniforme, ce qui n’était pas assuré auparavant. Aucun impact négatif n’est signalé, mais la prise en charge AMD/Intel reste incertaine."
-  },
   {
    "sha": "c9aa9f8a2d8e865c10b1777d97cfa892f465b351",
    "date": "2026-11-30",
@@ -240,6 +234,12 @@
    "date": "2026-12-02",
    "title": "Recompiler: eliminate redundant split-wave64 compute barriers and share exchange helpers",
    "summary": "Le nouveau PR supprime les barrières et échanges redondants créés lors du découpage des vagues compute en mode wave64, en les remplaçant par des helpers DXIL internes partagés (`@xcl.spin.wait` et `@xcl.barrier.arrive`). Cette optimisation s’inscrit dans la continuité du chantier de fiabilisation du recompilateur entamé par les correctifs wave32/64 et les passes de split‑wave, en réduisant le nombre d’instructions atomiques et de synchronisations inutiles. Le code généré gagne en compacité et en performance, tout en conservant le même comportement fonctionnel grâce aux tests unitaires ajoutés. Aucun changement n’affecte les parties déjà stabilisées (double‑free, pipelines PSO, clamp VOP3, gestion des échecs de Signal)."
+  },
+  {
+   "sha": "1fdb11f71a444c96552ebcaf192e86c0e0908315",
+   "date": "2026-12-02",
+   "title": "Recompiler: handle packed ISG1 vertex inputs sharing a register (#105)",
+   "summary": "Le nouveau commit corrige la génération du code HLSL pour les entrées de sommet ISG1 empaquetées, en donnant à chaque champ un nom unique et en utilisant le masque pour sélectionner les composantes correctes. Cette amélioration poursuit le chantier de fiabilisation du recompilateur, déjà amorcé par les correctifs de largeur d’onde et de spill. Elle permet désormais de lire correctement les attributs vertex partagés dans un même registre, évitant les duplications et les lectures erronées. Le reste du pipeline reste inchangé, notamment la priorité de résidence et le guard DXC."
   }
  ]
 }

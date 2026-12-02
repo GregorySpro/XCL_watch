@@ -1,12 +1,6 @@
 {
- "state": "Après ce changement, la gestion des pages physiques est plus robuste : les doubles frees ne provoquent plus de retrait prématuré de blocs frères et les tests unitaires associés passent. Le pipeline asynchrone PSO continue de fonctionner sans pointeur factice et les tests PSO restent verts. Le clamp VOP3 pkrtz reste effectif, le guard DXC et la priorité de résidence sont toujours désactivés par défaut, et la prochaine étape reste l’activation de la priorité de résidence tout en surveillant l’impact mémoire du guard DXC. Aucun nouveau blocage n’est apparu.",
+ "state": "Après ce changement, le projet gère correctement les doubles frees et les pipelines PSO restent fonctionnels, le clamp VOP3 pkrtz est conservé, et les priorités de résidence restent désactivées. Le nouveau traitement des échecs de Signal empêche les soumissions de textures mal mappées et signale clairement l’arrêt du titre. Il reste à activer la priorité de résidence et à surveiller l’impact mémoire du guard DXC, tout en attendant que les titres affectés par des mappings non signalés puissent être résolus ou que des mécanismes de fallback soient ajoutés.",
  "entries": [
-  {
-   "sha": "7c01208f21f22606dc9deffda91e073ec158db3c",
-   "date": "2026-11-30",
-   "title": "D3D12.X/DXIL: scale split-piece and big driver compiles to available commit and enable scratch slot reuse",
-   "summary": ""
-  },
   {
    "sha": "bfbb4db33579fa898ef04f1531447f2fe3d6de3f",
    "date": "2026-11-30",
@@ -240,6 +234,12 @@
    "date": "2026-12-01",
    "title": "Recompiler: read shader rodata on sub-dword global/flat loads in HLSL and Direct DXIL",
    "summary": ""
+  },
+  {
+   "sha": "df0cfef638306f325b208e5adae18d35ab4bf4ed",
+   "date": "2026-12-02",
+   "title": "D3D12.X: cover tile mappings whose Signal failed",
+   "summary": "Le commit ajoute une prise en charge des échecs de Signal lors du mapping de tuiles VRAM : si le Signal échoue, la valeur de mapping n’est pas avancée et les pages restent « unmarked », empêchant les soumissions qui dépendaient de ce mapping. Cette modification s’inscrit dans la continuité du chantier de fiabilisation du gestionnaire de mémoire vidéo (suite des correctifs kernelx, des priorités de résidence et du guard DXC) en comblant un nouveau blocage lié aux queues de mapping. Désormais, les titres qui rencontrent un échec de Signal sont arrêtés proprement avec le nouveau `PreparationOutcome::MappingUnmarked`, évitant les blocages silencieux, mais le problème persiste tant qu’aucun Signal ne peut être émis."
   }
  ]
 }

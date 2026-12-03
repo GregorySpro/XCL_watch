@@ -1,18 +1,6 @@
 {
- "state": "Après ce changement, le projet compile toujours et les 26 tests unitaires continuent de réussir. Le nouveau test de smoke passe sous PowerShell 5.1 et PowerShell 7, confirmant que les chemins relatifs sont correctement résolus et que le hash du titre est stable. Les limitations précédentes (exigence GPU pour la CI, besoin d’optimisations du pipeline d’upload et de génération de shaders) demeurent, et la prochaine étape probable (optimisations CI et validation Linux) reste inchangée. Aucun impact sur les fonctionnalités runtime n’est détecté.",
+ "state": "Après ce changement, la suite de tests unitaires et le test de smoke continuent de réussir, et les nouveaux helpers garantissent qu’aucune clé factice ne reste dans `alloc_pool` à la fin d’un test. Le problème d’abort lié aux enregistrements de mémoire factices est résolu, mais les limitations précédentes (besoin d’un GPU pour la CI, optimisation du pipeline d’upload et génération de shaders) restent en place. La prochaine étape probable (optimisations CI et validation Linux) demeure inchangée.",
  "entries": [
-  {
-   "sha": "493dbd3dd0cd50b4c3e8d28f73ab9b504fcd8158",
-   "date": "2026-12-01",
-   "title": "Recompiler: preserve wave32 graphics v_writelane spill slots in partial waves",
-   "summary": "Le nouveau commit étend la prise en charge des spill slots `v_writelane_b32`/`v_readlane_b32` aux shaders graphiques wave32, en ajoutant une analyse sensible à la taille d’onde et en masquant correctement les lanes partielles. Cela poursuit le chantier de fiabilisation du recompilateur amorcé par les correctifs wave64 et les précédents ajustements de masques PS, en comblant le dernier cas où les shaders console wave32 perdaient leurs spills sur PC. Désormais les shaders vertex et pixel wave32 conservent leurs slots de spill et le fallback HLSL/DXIL s’enclenche correctement, même si les parties restantes (ex. gestion de certains CFG non uniformes) restent incertaines."
-  },
-  {
-   "sha": "b2b1f109d27e746a62ec95b04dd1f9924452e682",
-   "date": "2026-12-01",
-   "title": "D3D12.X: XCL's render-target arenas and window pools get a residency priority",
-   "summary": "Le commit ajoute la gestion de priorité de résidence aux tas utilisés par le rendu (arenas, pools de fenêtres) dans le backend D3D12.X. Il s’inscrit dans la suite d’améliorations du gestionnaire de mémoire vidéo, après les correctifs de spill et de VFS, en donnant un indice « HIGH » aux tas contenant des cibles de rendu ou des profondeurs, afin d’éviter qu’ils soient évincés avant les textures. Désormais les allocations critiques de rendu sont marquées pour rester résidentes, mais les priorités restent désactivées par défaut et aucune éviction supplémentaire n’est implémentée."
-  },
   {
    "sha": "6bfb5c5153ccc23517daf30aa1071ddb0fadb53c",
    "date": "2026-12-01",
@@ -240,6 +228,18 @@
    "date": "2026-12-03",
    "title": "Resolve relative game path in smoke runs",
    "summary": "Le commit corrige le script de smoke tests pour résoudre les chemins de jeu relatifs en les convertissant en chemins absolus basés sur le répertoire PowerShell appelant avant de calculer le hash du titre. Cette amélioration poursuit le chantier de fiabilité des scripts de test, en éliminant les divergences de hash lorsqu’on change de répertoire ou qu’on utilise « . ». Elle ajoute aussi un nouveau test PowerShell qui vérifie que les formes absolue, relative et « . » produisent le même hash et que le résultat du smoke reste correct. Le reste du projet reste inchangé : aucune modification du code de compatibilité XCL, aucune régression GPU."
+  },
+  {
+   "sha": "cae51d73b1c3b76096d28d460f3b06d7d2ba4c38",
+   "date": "2026-12-03",
+   "title": "Tests: fix four CI flakes that fail unrelated pull requests",
+   "summary": "Le commit corrige quatre flakes de CI en stabilisant la création de mémoire unifiée et en protégeant le déchargement des DLL pendant le dump de threads. Il s’inscrit dans le chantier de fiabilité des tests et de robustesse du système d’erreur, en éliminant les plantages aléatoires qui bloquaient les builds Windows sans GPU. Désormais les tests de frame clock et les dumps de threads s’exécutent de façon déterministe, même sur les runners CI ; les autres parties du projet restent inchangées."
+  },
+  {
+   "sha": "0c725d5da298b90797993b568e30e6ff6b16e8b6",
+   "date": "2026-12-03",
+   "title": "Tests: recording-memory tests leave no fake allocator backing behind",
+   "summary": "Le nouveau commit corrige un problème où les tests de type recording‑memory laissaient des allocations factices (fake allocators) dans l’état global `alloc_pool`, provoquant des aborts lors de tests suivants. Il ajoute deux helpers de test (`tracks_for_test` et `drop_synthetic_for_test`) et modifie les nettoyages des tests pour libérer correctement ces backings. Cette correction poursuit le chantier de fiabilité des tests qui avait déjà éliminé plusieurs flakes, et elle supprime désormais le risque d’abort dû à des pointeurs mal alignés dans la suite de tests."
   }
  ]
 }

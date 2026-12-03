@@ -1,36 +1,6 @@
 {
- "state": "Après l’ajout de ces tests, le projet compile et passe toujours l’ensemble existant de tests unitaires et d’intégration, y compris le nouveau parsing des rapports de smoke. Les nouveaux tests de parité GPU sont exécutés sur les configurations matérielles listées et ne génèrent pas d’échecs, indiquant que les deux implémentations restent alignées pour les cas couverts. Les limitations précédentes (exigence GPU pour la CI, besoin d’optimisations du pipeline) demeurent, et la prochaine étape probable reste l’intégration de mesures d’optimisation dans la CI ainsi que la poursuite des améliorations du pipeline d’upload et du shader generation.",
+ "state": "Après ce changement, le projet compile toujours et les 26 tests unitaires continuent de réussir. Le nouveau test de smoke passe sous PowerShell 5.1 et PowerShell 7, confirmant que les chemins relatifs sont correctement résolus et que le hash du titre est stable. Les limitations précédentes (exigence GPU pour la CI, besoin d’optimisations du pipeline d’upload et de génération de shaders) demeurent, et la prochaine étape probable (optimisations CI et validation Linux) reste inchangée. Aucun impact sur les fonctionnalités runtime n’est détecté.",
  "entries": [
-  {
-   "sha": "736713658ebb141ba96389b3d41d3ba572067a41",
-   "date": "2026-12-01",
-   "title": "D3D12.X: clamp single-adapter NodeMask and guard null riid in CreateCommandSignature",
-   "summary": "Le commit ajoute une fonction qui contraint le champ NodeMask des signatures de commande D3D12 à 0 ou 1, et protège l’appel contre des pointeurs riid ou ppv nuls. Cette correction poursuit le chantier de fiabilisation du backend D3D12.X, en alignant le traitement du NodeMask avec les autres chemins (queues, listes) qui déjà le clampent, et en évitant des plantages ou des E_INVALIDARG inattendus. Désormais les signatures créées avec des NodeMask multi‑bits sont acceptées (clampées) sur les PC à adaptateur unique, et les appels avec arguments nuls retournent immédiatement E_INVALIDARG. Les nouveaux tests unitaires et d’intégration vérifient ces comportements."
-  },
-  {
-   "sha": "b335c2a09e28c90ba56ad7fabca98f66b9356ad1",
-   "date": "2026-12-01",
-   "title": "D3D12.X: strip console-only fence flags on CreateFence",
-   "summary": "Le commit ajoute une fonction de nettoyage des drapeaux de clôture D3D12, ne conservant que les bits valides pour le PC (SHARED, SHARED_CROSS_ADAPTER, NON_MONITORED) et éliminant les bits réservés à la console ainsi tout débordement de 32 bits. Cette modification s’inscrit dans la continuité de la série de correctifs de fiabilité du backend D3D12.X, en suivant les précédents travaux sur le NodeMask et les vérifications de paramètres. Désormais les appels à CreateFence ne sont plus rejetés avec E_INVALIDARG lorsqu’ils contiennent des drapeaux console‑only, ce qui débloque la création de fences dans les scénarios de test WARP. Le reste du projet reste inchangé, mais les logs signaleront la première occurrence de drapeaux filtrés."
-  },
-  {
-   "sha": "99a04512c7154bdd32b4c24842957219854bfc13",
-   "date": "2026-12-01",
-   "title": "D3D12.X: track exact per-query byte sizes in ResolveQueryData",
-   "summary": ""
-  },
-  {
-   "sha": "7d86c5d2b7845695031eeea1327aa81b6c439323",
-   "date": "2026-12-01",
-   "title": "Recompiler: use wave32 register width in direct PS mask analysis",
-   "summary": "Le commit corrige un bug de largeur d’onde dans l’analyse des masques de pixel shader en faisant passer la largeur (wave64 ou wave32) depuis le kernel jusqu’aux fonctions de masquage. Cela poursuit le chantier de fiabilisation du recompilateur, qui vient juste après les correctifs de SMEM, de D16 et de l’alignement des S_LOAD. Le correctif rétablit la bonne liveness et le suivi de taint pour les shaders wave32, ce qui devrait améliorer les performances et la stabilité sur les GPU NVIDIA non‑split. Il reste à vérifier si cela résout entièrement la régression FPS sur RTX 4090 mentionnée."
-  },
-  {
-   "sha": "62ae283c33eb9f279d8cb651a4f0c672cfab1612",
-   "date": "2026-12-01",
-   "title": "VFS: preserve whiteouts when CreateFile fails on a deleted game file",
-   "summary": "Le nouveau commit introduit un mécanisme « staged » pour la création de fichiers dans le VFS, afin de ne pas supprimer les whiteouts tant que l’appel natif CreateFile ne réussit pas. Cette modification s’inscrit dans la suite de correctifs du VFS visant à renforcer la cohérence des opérations d’écriture et à éviter la résurrection accidentelle de fichiers supprimés. Désormais, les décisions d’ouverture sont différées et ne sont validées que si le handle retourné est valide, préservant ainsi les whiteouts et l’erreur d’origine. Le reste du projet reste inchangé : le recompilateur, le pipeline DXIL et les autres correctifs précédents continuent de fonctionner comme avant."
-  },
   {
    "sha": "493dbd3dd0cd50b4c3e8d28f73ab9b504fcd8158",
    "date": "2026-12-01",
@@ -240,6 +210,36 @@
    "date": "2026-12-03",
    "title": "Tests: verify direct DXIL vs HLSL parity for FLAT, GLOBAL, SCRATCH ops",
    "summary": "Le nouveau commit ajoute un ensemble complet de tests de parité GPU entre le traducteur direct RDNA2→DXIL et la chaîne HLSL+DXC pour les instructions de mémoire GLOBAL, FLAT et SCRATCH, couvrant de nombreux cas d’accès, d’atomiques et de masquage EXEC. Cette modification poursuit le chantier d’assurance qualité du pipeline GPU, en s’ajoutant aux précédents travaux sur les scripts de vérification et la stabilisation des tests. Elle ne modifie aucun code runtime, donc le comportement du projet reste inchangé, mais elle permet désormais de détecter d’éventuelles divergences de génération de code entre les deux chemins. Aucun blocage n’est introduit, mais la couverture de test s’élargit, ce qui pourra révéler de nouveaux écarts à corriger."
+  },
+  {
+   "sha": "4711e02a0e23f27fd27750d3d0adbbd49203346e",
+   "date": "2026-12-03",
+   "title": "Tests: the Discord mirror tests pass on Windows",
+   "summary": "Le commit ajuste les tests de miroir Discord pour qu’ils fonctionnent sous Windows en conservant les variables d’environnement `SYSTEMROOT` et `COMSPEC` et en redirigeant la sortie vers un buffer `StringIO`. Cette modification poursuit le chantier d’amélioration de la fiabilité des scripts de test, corrigeant un blocage spécifique à Windows qui faisait échouer huit tests. Désormais les tests `test_discord_mirror` passent sur Windows, mais la couverture Linux/GitHub Actions reste inchangée."
+  },
+  {
+   "sha": "304f8c57aeb56e99389f8ae2462e05e271d2c11e",
+   "date": "2026-12-03",
+   "title": "Docs: no code or docs from leaked or NDA-only SDKs",
+   "summary": "Le commit ajoute une règle « Leaked material » dans CONTRIBUTING.md et une case à cocher correspondante dans le modèle de pull request, afin d’interdire l’utilisation de code ou de documentation provenant de SDKs fuités ou sous NDA. Cette modification s’insère dans le chantier de clarification des licences et de la provenance du code, sans toucher au code fonctionnel. Elle ne débloque aucune fonctionnalité technique, mais renforce la conformité légale des contributions. Aucun impact direct sur les builds ou les tests n’est attendu."
+  },
+  {
+   "sha": "1d09c468cd79547a5320cacd865c69d1358b30c0",
+   "date": "2026-12-03",
+   "title": "Ignore rotated runtime reports",
+   "summary": "Le commit ajoute simplement `report.prev.json` à `.gitignore`, de façon à ce que le rapport de run précédent, qui est déplacé sous `logs/report.prev.json`, ne soit plus suivi par Git. Cette modification s’inscrit dans la continuité du chantier de nettoyage des artefacts de test (voir les précédents ajouts de règles d’ignore pour les logs et rapports). Elle ne change aucun comportement d’exécution ; elle ne débloque aucune fonctionnalité supplémentaire, mais évite désormais que des fichiers de rapport archivés apparaissent comme non‑trackés dans les dépôts."
+  },
+  {
+   "sha": "51b0071988cdee25b60c71dec0d3fed2030b086b",
+   "date": "2026-12-03",
+   "title": "Accept spaced tiling table terminators",
+   "summary": "Le commit améliore le script `gen_tiling.py` en acceptant les terminaisons de tables de tiling avec espaces, indentations ou même en ligne, tout en ignorant correctement les commentaires C sans toucher aux littéraux. Cette évolution poursuit le chantier de fiabilité du générateur de tables, qui avait déjà été renforcé par la gestion du whitespace et des rapports de smoke. Désormais le générateur accepte davantage de variantes de mise en forme de l’en‑tête C sans produire d’erreurs, mais cela n’affecte pas les parties restantes du pipeline (GPU, CI, etc.). Aucun nouveau blocage n’est introduit ; les tests existants continuent de passer."
+  },
+  {
+   "sha": "16c2fd082ae2e96967a2ab553bc2e1032e491f70",
+   "date": "2026-12-03",
+   "title": "Resolve relative game path in smoke runs",
+   "summary": "Le commit corrige le script de smoke tests pour résoudre les chemins de jeu relatifs en les convertissant en chemins absolus basés sur le répertoire PowerShell appelant avant de calculer le hash du titre. Cette amélioration poursuit le chantier de fiabilité des scripts de test, en éliminant les divergences de hash lorsqu’on change de répertoire ou qu’on utilise « . ». Elle ajoute aussi un nouveau test PowerShell qui vérifie que les formes absolue, relative et « . » produisent le même hash et que le résultat du smoke reste correct. Le reste du projet reste inchangé : aucune modification du code de compatibilité XCL, aucune régression GPU."
   }
  ]
 }
